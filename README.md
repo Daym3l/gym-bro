@@ -161,13 +161,13 @@ No hay pasarela automática: Transfermóvil no ofrece una API pública de confir
 - [x] Gimnasio piloto: a cargo del equipo.
 - [x] Estilo de interfaz: sistema «Pizarra» (app F + panel F1, tema oscuro con opción clara en el panel).
 - [x] Progreso del mes con equivalencias en objetos, en la Fase 4.
+- [x] Acceso desde Cuba: el mismo stack (Supabase, Firebase) ya funciona sin VPN en Virtual Garage.
+- [x] Login: Google + código de 6 dígitos por email (OTP, no enlace mágico: el código se escribe en la app sin salir de ella). Requiere un SMTP propio en Supabase; el integrado solo envía unos pocos correos por hora. Probar la entrega a buzones `@nauta.cu` antes de la Fase 1.
 
 ### Pendiente de decidir
 
 **Bloquean la Fase 0**
 
-- [ ] **Acceso a los servicios desde Cuba.** Comprobar que Supabase, el hosting web y Firebase (notificaciones) responden desde redes cubanas sin VPN. Varios servicios de EE. UU. bloquean IPs cubanas; si alguno falla, cambia la arquitectura (proxy propio u otro proveedor).
-- [ ] **Métodos de login.** Propuesto: Google + código por email. Sin confirmar.
 - [ ] **Monedas.** ¿Solo CUP, o también USD/MLC? ¿Cada gimnasio fija sus precios en una moneda o en varias?
 - [ ] **Nombre y marca.** ¿«Gym Bro» es el nombre final? Falta logotipo.
 
