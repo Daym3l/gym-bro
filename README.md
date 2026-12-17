@@ -117,6 +117,13 @@ No hay pasarela automática: Transfermóvil no ofrece una API pública de confir
   - Un peso muy por encima del máximo registrado del usuario en ese ejercicio pide confirmación, para que un error de escritura no infle el mes.
   - Los escalones se ajustan con datos reales del gimnasio piloto; los pesos de los objetos se verifican antes de lanzar.
 
+## Medidas corporales
+
+- Estatura en el perfil de la persona; **peso como historial** (`body_measurements`: fecha + peso), no como un campo que se sobrescribe. Así el IMC tiene evolución y el progreso puede mostrar la curva de peso.
+- Son datos de la **persona**, no del gimnasio: el entrenador solo los ve si el socio lo permite (interruptor en su perfil).
+- El IMC se muestra con contexto: en gente que entrena fuerza clasifica como "sobrepeso" a quien tiene mucha masa muscular. Se presenta como un dato más, no como diagnóstico.
+- Solo adultos en el MVP: en menores de 18 el IMC se interpreta con percentiles por edad y sexo.
+
 ## Aparatos y averías
 
 - **Tipo ≠ unidad.** "Prensa de piernas" es un tipo; "Prensa #2 de la sede Vedado" es una unidad. Las rutinas apuntan al tipo; las averías, a la unidad.
@@ -163,23 +170,25 @@ No hay pasarela automática: Transfermóvil no ofrece una API pública de confir
 - [x] Progreso del mes con equivalencias en objetos, en la Fase 4.
 - [x] Acceso desde Cuba: el mismo stack (Supabase, Firebase) ya funciona sin VPN en Virtual Garage.
 - [x] Login: Google + código de 6 dígitos por email (OTP, no enlace mágico: el código se escribe en la app sin salir de ella). Requiere un SMTP propio en Supabase; el integrado solo envía unos pocos correos por hora. Probar la entrega a buzones `@nauta.cu` antes de la Fase 1.
+- [x] Nombre final: **Gym Bro**. Falta logotipo.
+- [x] Monedas: **CUP y USD**. Cada plan tiene precio en una o en ambas monedas; cada pago guarda su moneda. **Nunca se convierte automáticamente** (la tasa informal cambia a diario): la caja y los reportes muestran un total por moneda.
+- [x] Datos del socio: nombre y apellidos (más un contacto: teléfono o email, para la invitación). Peso y estatura para el IMC (ver «Medidas corporales»).
 
 ### Pendiente de decidir
 
 **Bloquean la Fase 0**
 
-- [ ] **Monedas.** ¿Solo CUP, o también USD/MLC? ¿Cada gimnasio fija sus precios en una moneda o en varias?
-- [ ] **Nombre y marca.** ¿«Gym Bro» es el nombre final? Falta logotipo.
+- [ ] **Identificador de la app Android** (`applicationId`), que no se puede cambiar una vez publicada. Por convención, un dominio propio invertido (p. ej. `com.gymbro.app` si `gymbro.com` es tuyo).
 
 **Bloquean la Fase 1**
 
 - [ ] **Tipos de plan de membresía.** Mensual, por días, por cantidad de entradas, congelar membresía.
-- [ ] **Datos personales del socio.** Qué se guarda (¿carné de identidad, teléfono, foto?) y quién puede verlos.
 - [ ] **Distribución Android.** Apklis, APK directo o ambos; política de actualizaciones.
 
 **Pueden esperar**
 
 - [ ] Precio del SaaS y límites por plan (Fase 6).
+- [ ] Métodos de pago en USD: ¿solo efectivo, o también transferencias en USD/MLC?
 - [ ] Unidades de peso: solo kg o también lb (Fase 4).
 - [ ] Escalera de objetos y sus pesos verificados (Fase 4).
 - [ ] iOS: fuera por ahora.
