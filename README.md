@@ -7,7 +7,7 @@ Plataforma de fitness con dos audiencias:
 
 Pensada para el contexto cubano: pagos manuales (Transfermóvil y efectivo), conectividad inestable y distribución Android fuera de Play Store.
 
-> Estado: **planificación**. Aún no hay código. Pendiente de definir el estilo de interfaz antes de iniciar la Fase 0.
+> Estado: **planificación**. Aún no hay código. Estilo de interfaz decidido; quedan decisiones abiertas (ver al final) antes de iniciar la Fase 0.
 
 ---
 
@@ -41,6 +41,29 @@ supabase/
 - **El dinero no se edita.** Los pagos no se modifican ni se borran: un error se corrige con una fila de reverso.
 - **Zona horaria por gimnasio** (`gyms.timezone`, por defecto `America/Havana`).
 - **Funciona sin conexión** donde importa: check-in en recepción y registro de entrenamientos.
+
+---
+
+## Estilo de interfaz: «Pizarra»
+
+Un solo sistema de diseño para la app y el panel, inspirado en la pizarra donde el entrenador escribe la rutina del día.
+
+- **Sistema de diseño:** [Gym Bro — Pizarra](https://claude.ai/artifact/WGPdzeDbaGeGdN4xNW6rXU) (tokens, tipografía, componentes y guía de uso).
+- **Propuestas y pantallas de referencia:** [lienzo de estilos](https://claude.ai/artifact/VjC1wtHFfWjiCQ7WSk4sC8). Elegidas: app **F** y panel **F1**.
+
+| | App móvil | Panel de administración |
+|---|---|---|
+| Tema | `pizarra` (oscuro) | `pizarra` (oscuro); `blanca` (claro) como opción en ajustes |
+| Tipografía | Permanent Marker para títulos y notas; Inter para datos; JetBrains Mono para códigos | Igual |
+| Color de acción | Tiza amarilla `#F2D45C` | Igual |
+
+Reglas clave:
+
+- **La letra a mano solo va en títulos, notas y el botón principal de la app.** Nunca en cifras, tablas, formularios ni navegación.
+- **Las series se tachan, lo no disponible se tacha, se cuenta con palitos y los estados son sellos** (PENDIENTE, CONFIRMADO, DUPLICADO, FUERA DE SERVICIO).
+- El amarillo es el único color de acción. El rojo solo marca problemas.
+
+Cuando empiece la Fase 0, los tokens se copian al repo (`packages/design-tokens/`) para generar el tema de Tailwind y el `ThemeData` de Flutter desde una sola fuente.
 
 ---
 
@@ -89,6 +112,10 @@ No hay pasarela automática: Transfermóvil no ofrece una API pública de confir
 - **Rutinas personales:** las crea el usuario; el gimnasio no las ve.
 - **Rutinas del gimnasio:** plantillas y asignación entrenador → socio. Si el socio se da de baja, conserva una copia de las que le asignaron.
 - **Registro de entrenamientos:** series, repeticiones y pesos reales; funciona sin conexión y sincroniza después.
+- **Progreso del mes:** total levantado en toneladas (series × repeticiones × peso) comparado con objetos (almendrón 1,8 t → guagua 13 t → Boeing 737 41 t → locomotora → ballena azul), con un dibujo a tiza, una escalera de hitos que se reinicia cada mes y una tarjeta para compartir con el nombre del gimnasio.
+  - Los ejercicios con el propio peso no suman toneladas: cuentan aparte como repeticiones.
+  - Un peso muy por encima del máximo registrado del usuario en ese ejercicio pide confirmación, para que un error de escritura no infle el mes.
+  - Los escalones se ajustan con datos reales del gimnasio piloto; los pesos de los objetos se verifican antes de lanzar.
 
 ## Aparatos y averías
 
@@ -109,7 +136,7 @@ No hay pasarela automática: Transfermóvil no ofrece una API pública de confir
 | **1. Cobro y socios** | Web: socios, planes, pagos manuales, reversos, membresías, cierre de caja, sedes con pin en mapa. Móvil: vincular cuenta por invitación, estado de membresía, reporte de pago. Distribución APK/Apklis solo para el piloto | El gimnasio piloto gestiona un mes de cobros sin libreta |
 | **2. Acceso** | Check-in con QR firmado (validable sin conexión), asistencia, notificaciones de vencimiento | La recepción funciona aunque se caiga internet |
 | **3. Rutinas** | Catálogo de ejercicios y tipos de aparato, rutinas personales, plantillas del gimnasio, asignación entrenador → socio | — |
-| **4. Registro de entrenamientos** | Series, repeticiones y pesos reales, progreso, registro sin conexión | Un usuario sin gimnasio usa la app a diario sin conexión. **Lanzamiento público** |
+| **4. Registro de entrenamientos** | Series, repeticiones y pesos reales, registro sin conexión, progreso del mes (toneladas equivalentes, escalera de hitos, tarjeta para compartir) | Un usuario sin gimnasio usa la app a diario sin conexión. **Lanzamiento público** |
 | **5. Aparatos y averías** | Áreas, unidades de aparatos, QR por unidad, incidencias y reparaciones, aviso en rutinas | — |
 | **6. Descubrimiento y SaaS** | Perfil público de sede, gimnasios cercanos, solicitud de afiliación, alta de gimnasios por su cuenta, cobro gimnasio → plataforma, límites por plan | — |
 
@@ -132,4 +159,27 @@ No hay pasarela automática: Transfermóvil no ofrece una API pública de confir
 - [x] Los usuarios tienen rutinas personales.
 - [x] Registro de entrenamientos justo después de las rutinas (Fase 4).
 - [x] Gimnasio piloto: a cargo del equipo.
-- [ ] **Estilo de interfaz** (web y móvil): bloquea el inicio de la Fase 0.
+- [x] Estilo de interfaz: sistema «Pizarra» (app F + panel F1, tema oscuro con opción clara en el panel).
+- [x] Progreso del mes con equivalencias en objetos, en la Fase 4.
+
+### Pendiente de decidir
+
+**Bloquean la Fase 0**
+
+- [ ] **Acceso a los servicios desde Cuba.** Comprobar que Supabase, el hosting web y Firebase (notificaciones) responden desde redes cubanas sin VPN. Varios servicios de EE. UU. bloquean IPs cubanas; si alguno falla, cambia la arquitectura (proxy propio u otro proveedor).
+- [ ] **Métodos de login.** Propuesto: Google + código por email. Sin confirmar.
+- [ ] **Monedas.** ¿Solo CUP, o también USD/MLC? ¿Cada gimnasio fija sus precios en una moneda o en varias?
+- [ ] **Nombre y marca.** ¿«Gym Bro» es el nombre final? Falta logotipo.
+
+**Bloquean la Fase 1**
+
+- [ ] **Tipos de plan de membresía.** Mensual, por días, por cantidad de entradas, congelar membresía.
+- [ ] **Datos personales del socio.** Qué se guarda (¿carné de identidad, teléfono, foto?) y quién puede verlos.
+- [ ] **Distribución Android.** Apklis, APK directo o ambos; política de actualizaciones.
+
+**Pueden esperar**
+
+- [ ] Precio del SaaS y límites por plan (Fase 6).
+- [ ] Unidades de peso: solo kg o también lb (Fase 4).
+- [ ] Escalera de objetos y sus pesos verificados (Fase 4).
+- [ ] iOS: fuera por ahora.
