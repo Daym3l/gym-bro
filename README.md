@@ -171,6 +171,7 @@ No hay pasarela automática: Transfermóvil no ofrece una API pública de confir
 - [x] Acceso desde Cuba: el mismo stack (Supabase, Firebase) ya funciona sin VPN en Virtual Garage.
 - [x] Login: Google + código de 6 dígitos por email (OTP, no enlace mágico: el código se escribe en la app sin salir de ella). Requiere un SMTP propio en Supabase; el integrado solo envía unos pocos correos por hora. Probar la entrega a buzones `@nauta.cu` antes de la Fase 1.
 - [x] Nombre final: **Gym Bro**. Falta logotipo.
+- [x] Identificador Android: `com.gymbro.app`. Antes de la primera publicación, comprobar que no esté ocupado en Apklis ni en Google Play: después de publicar ya no se puede cambiar.
 - [x] Monedas: **CUP y USD**. Cada plan tiene precio en una o en ambas monedas; cada pago guarda su moneda. **Nunca se convierte automáticamente** (la tasa informal cambia a diario): la caja y los reportes muestran un total por moneda.
 - [x] Datos del socio: nombre y apellidos (más un contacto: teléfono o email, para la invitación). Peso y estatura para el IMC (ver «Medidas corporales»).
 
@@ -178,7 +179,7 @@ No hay pasarela automática: Transfermóvil no ofrece una API pública de confir
 
 **Bloquean la Fase 0**
 
-- [ ] **Identificador de la app Android** (`applicationId`), que no se puede cambiar una vez publicada. Por convención, un dominio propio invertido (p. ej. `com.gymbro.app` si `gymbro.com` es tuyo).
+Ninguna.
 
 **Bloquean la Fase 1**
 
