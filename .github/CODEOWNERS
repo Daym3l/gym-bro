@@ -1,0 +1,10 @@
+# Documenta quién es dueño de cada ruta. Trabajando solo no se exige revisión de code owners
+# (GitHub no deja aprobar PR propios): tu merge es la aprobación. Ver docs/RISK_MAP.md.
+*                       @Daym3l
+/.github/               @Daym3l
+/.claude/               @Daym3l
+/scripts/gates.sh       @Daym3l
+/supabase/migrations/   @Daym3l
+/supabase/functions/    @Daym3l
+/supabase/config.toml   @Daym3l
+/apps/mobile/android/   @Daym3l

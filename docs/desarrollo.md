@@ -37,3 +37,18 @@ Los cambios de esquema van siempre en una migración nueva: `pnpm exec supabase 
 ## Clave de firma de Android
 
 Se define en la tarea 0.12. La clave (`*.jks`, `key.properties`) nunca se guarda en el repositorio.
+
+## Compuertas
+
+`pnpm gates` ejecuta las mismas comprobaciones que la CI (`scripts/gates.sh`): pgTAP, web, móvil y tokens.
+Las áreas cuya app aún no existe se saltan con aviso. La de base de datos necesita `pnpm db:start` antes.
+
+## Flujo con agentes (fábrica Kaydo)
+
+Ver [WORKFLOW.md](WORKFLOW.md). En resumen:
+
+1. `/kaydo-spec <tarea>` → spec en `docs/specs/` con `status: draft`. La revisas y pones `status: approved`.
+2. `/kaydo-run <spec-id>` → rama, TDD, compuertas, revisión de código y seguridad, aprobación.
+3. `/kaydo-pr <spec-id>` → push y PR. Cuando `CI / gates` está en verde, haces merge: tu merge es la aprobación.
+
+`main` está protegida: solo entra por PR, sin push directo, sin force push.

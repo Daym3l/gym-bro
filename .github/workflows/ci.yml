@@ -1,0 +1,78 @@
+name: CI
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  db:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm db:start
+      - run: scripts/gates.sh db
+
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: scripts/gates.sh web
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: https://placeholder.supabase.co
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: placeholder
+
+  mobile:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        if: hashFiles('apps/mobile/pubspec.yaml') != ''
+        with:
+          channel: stable
+          cache: true
+      - run: scripts/gates.sh mobile
+      - name: Build APK debug
+        if: hashFiles('apps/mobile/pubspec.yaml') != ''
+        working-directory: apps/mobile
+        run: flutter build apk --debug
+
+  tokens:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: scripts/gates.sh tokens
+
+  # Check único para la protección de main: "CI / gates".
+  gates:
+    if: always()
+    needs: [db, web, mobile, tokens]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Todos los trabajos en verde
+        run: |
+          echo '${{ toJSON(needs) }}'
+          [ "${{ needs.db.result }}" = success ] && [ "${{ needs.web.result }}" = success ] \
+            && [ "${{ needs.mobile.result }}" = success ] && [ "${{ needs.tokens.result }}" = success ]

@@ -30,3 +30,8 @@ supabase/.env
 
 # SO
 .DS_Store
+
+# Fábrica Kaydo
+.kaydo/runs/
+.claude/settings.local.json
+.claude/worktrees/
