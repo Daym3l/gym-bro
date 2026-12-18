@@ -9,6 +9,8 @@ Pensada para el contexto cubano: pagos manuales (Transfermóvil y efectivo), con
 
 > Estado: **planificación**. Aún no hay código. Estilo de interfaz decidido; quedan decisiones abiertas (ver al final) antes de iniciar la Fase 0.
 
+Desarrollo: ver [docs/desarrollo.md](docs/desarrollo.md).
+
 ---
 
 ## Stack
