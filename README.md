@@ -139,7 +139,7 @@ No hay pasarela automática: Transfermóvil no ofrece una API pública de confir
 
 | Fase | Alcance | Criterio de cierre |
 |---|---|---|
-| **0. Base** | Monorepo; esquema `profiles`, `gyms`, `branches` (PostGIS), `gym_staff`, `members`; RLS + tests (aislamiento entre gimnasios, lectura pública de sedes publicadas, privacidad de rutinas personales); auth (Google + código por email); CI | Los tests de RLS pasan en CI |
+| **0. Base** ([tareas](docs/fase-0.md)) | Monorepo; esquema `profiles`, `gyms`, `branches` (PostGIS), `gym_staff`, `members`; RLS + tests (aislamiento entre gimnasios, lectura pública de sedes publicadas, privacidad de rutinas personales); auth (Google + código por email); CI | Los tests de RLS pasan en CI |
 | **1. Cobro y socios** | Web: socios, planes, pagos manuales, reversos, membresías, cierre de caja, sedes con pin en mapa. Móvil: vincular cuenta por invitación, estado de membresía, reporte de pago. Distribución APK/Apklis solo para el piloto | El gimnasio piloto gestiona un mes de cobros sin libreta |
 | **2. Acceso** | Check-in con QR firmado (validable sin conexión), asistencia, notificaciones de vencimiento | La recepción funciona aunque se caiga internet |
 | **3. Rutinas** | Catálogo de ejercicios y tipos de aparato, rutinas personales, plantillas del gimnasio, asignación entrenador → socio | — |
