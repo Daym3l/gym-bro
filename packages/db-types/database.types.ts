@@ -25,14 +25,14 @@ export type Database = {
           Tables: {
             "branches": {
                   Row: {
-                    "address": string | null,"created_at": string,"gym_id": string,"id": string,"is_public": boolean,"location": unknown,"municipality": string | null,"name": string,"opening_hours": string | null,"province": string | null
+                    "address": string | null,"created_at": string,"gym_id": string,"id": string,"is_active": boolean,"is_public": boolean,"location": unknown,"municipality": string | null,"name": string,"opening_hours": string | null,"province": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "address"?: string | null,"created_at"?: string,"gym_id": string,"id"?: string,"is_public"?: boolean,"location"?: unknown,"municipality"?: string | null,"name": string,"opening_hours"?: string | null,"province"?: string | null
+                    "address"?: string | null,"created_at"?: string,"gym_id": string,"id"?: string,"is_active"?: boolean,"is_public"?: boolean,"location"?: unknown,"municipality"?: string | null,"name": string,"opening_hours"?: string | null,"province"?: string | null
                   }
                   Update: {
-                    "address"?: string | null,"created_at"?: string,"gym_id"?: string,"id"?: string,"is_public"?: boolean,"location"?: unknown,"municipality"?: string | null,"name"?: string,"opening_hours"?: string | null,"province"?: string | null
+                    "address"?: string | null,"created_at"?: string,"gym_id"?: string,"id"?: string,"is_active"?: boolean,"is_public"?: boolean,"location"?: unknown,"municipality"?: string | null,"name"?: string,"opening_hours"?: string | null,"province"?: string | null
                   }
                   Relationships: [
                     {
@@ -91,14 +91,14 @@ isOneToOne: false
                   ]
                 },"members": {
                   Row: {
-                    "created_at": string,"email": string | null,"first_name": string,"gym_id": string,"id": string,"last_name": string,"phone": string | null,"user_id": string | null
+                    "created_at": string,"email": string | null,"first_name": string,"gym_id": string,"id": string,"is_active": boolean,"last_name": string,"phone": string | null,"user_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"email"?: string | null,"first_name": string,"gym_id": string,"id"?: string,"last_name": string,"phone"?: string | null,"user_id"?: string | null
+                    "created_at"?: string,"email"?: string | null,"first_name": string,"gym_id": string,"id"?: string,"is_active"?: boolean,"last_name": string,"phone"?: string | null,"user_id"?: string | null
                   }
                   Update: {
-                    "created_at"?: string,"email"?: string | null,"first_name"?: string,"gym_id"?: string,"id"?: string,"last_name"?: string,"phone"?: string | null,"user_id"?: string | null
+                    "created_at"?: string,"email"?: string | null,"first_name"?: string,"gym_id"?: string,"id"?: string,"is_active"?: boolean,"last_name"?: string,"phone"?: string | null,"user_id"?: string | null
                   }
                   Relationships: [
                     {
@@ -135,7 +135,17 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "is_gym_member":
+            "gym_member_names":
+{ Args: { "gym_id": string }; Returns: {
+              "first_name": string,"id": string,"last_name": string
+            }[]
+                           },
+"gym_staff_names":
+{ Args: { "gym_id": string }; Returns: {
+              "branch_id": string,"first_name": string,"last_name": string,"role": Database["public"]['Enums']["gym_role"],"staff_id": string,"user_id": string
+            }[]
+                           },
+"is_gym_member":
 { Args: { "gym_id": string }; Returns: boolean
                            },
 "is_gym_staff":
