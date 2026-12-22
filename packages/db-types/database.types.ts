@@ -25,14 +25,14 @@ export type Database = {
           Tables: {
             "branches": {
                   Row: {
-                    "address": string | null,"created_at": string,"gym_id": string,"id": string,"is_public": boolean,"location": unknown,"municipality": string | null,"name": string,"opening_hours": string | null,"province": string | null
+                    "address": string | null,"created_at": string,"gym_id": string,"id": string,"is_active": boolean,"is_public": boolean,"location": unknown,"municipality": string | null,"name": string,"opening_hours": string | null,"province": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "address"?: string | null,"created_at"?: string,"gym_id": string,"id"?: string,"is_public"?: boolean,"location"?: unknown,"municipality"?: string | null,"name": string,"opening_hours"?: string | null,"province"?: string | null
+                    "address"?: string | null,"created_at"?: string,"gym_id": string,"id"?: string,"is_active"?: boolean,"is_public"?: boolean,"location"?: unknown,"municipality"?: string | null,"name": string,"opening_hours"?: string | null,"province"?: string | null
                   }
                   Update: {
-                    "address"?: string | null,"created_at"?: string,"gym_id"?: string,"id"?: string,"is_public"?: boolean,"location"?: unknown,"municipality"?: string | null,"name"?: string,"opening_hours"?: string | null,"province"?: string | null
+                    "address"?: string | null,"created_at"?: string,"gym_id"?: string,"id"?: string,"is_active"?: boolean,"is_public"?: boolean,"location"?: unknown,"municipality"?: string | null,"name"?: string,"opening_hours"?: string | null,"province"?: string | null
                   }
                   Relationships: [
                     {
@@ -91,14 +91,14 @@ isOneToOne: false
                   ]
                 },"members": {
                   Row: {
-                    "created_at": string,"email": string | null,"first_name": string,"gym_id": string,"id": string,"last_name": string,"phone": string | null,"user_id": string | null
+                    "created_at": string,"email": string | null,"first_name": string,"gym_id": string,"id": string,"is_active": boolean,"last_name": string,"phone": string | null,"user_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"email"?: string | null,"first_name": string,"gym_id": string,"id"?: string,"last_name": string,"phone"?: string | null,"user_id"?: string | null
+                    "created_at"?: string,"email"?: string | null,"first_name": string,"gym_id": string,"id"?: string,"is_active"?: boolean,"last_name": string,"phone"?: string | null,"user_id"?: string | null
                   }
                   Update: {
-                    "created_at"?: string,"email"?: string | null,"first_name"?: string,"gym_id"?: string,"id"?: string,"last_name"?: string,"phone"?: string | null,"user_id"?: string | null
+                    "created_at"?: string,"email"?: string | null,"first_name"?: string,"gym_id"?: string,"id"?: string,"is_active"?: boolean,"last_name"?: string,"phone"?: string | null,"user_id"?: string | null
                   }
                   Relationships: [
                     {
