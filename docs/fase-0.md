@@ -125,7 +125,7 @@ Next.js (App Router), Tailwind, shadcn/ui y el tema de tokens, con las fuentes P
 
 Pantallas: login (Google + código), layout protegido con la barra lateral del panel F1 y cerrar sesión. Las rutas van bajo `/g/[slug]`.
 
-Tras el primer inicio de sesión, si al perfil le faltan el nombre o los apellidos, una pantalla los pide («¿Cómo te llamas?»), con lo que haya llegado de Google ya escrito para corregirlo.
+Tras el primer inicio de sesión, una pantalla pide siempre confirmar nombre y apellidos («¿Cómo te llamas?»), con lo que ya tenga el perfil escrito para corregirlo. Sale aunque el nombre venga relleno: cualquiera puede registrar un correo ajeno con un nombre falso, y su dueño debe poder verlo y cambiarlo. La spec de esta tarea define cómo se guarda que ya se confirmó.
 
 **Hecho cuando:**
 - Un test e2e de Playwright cubre:
@@ -133,18 +133,18 @@ Tras el primer inicio de sesión, si al perfil le faltan el nombre o los apellid
   - el login por código funciona, leyendo el código del buzón local de Supabase (Mailpit);
   - un usuario del gimnasio A que entra en `/g/<slug-B>` recibe 404, no los datos;
   - cerrar sesión vuelve a `/login`;
-  - quien entra por código sin nombre ve la pantalla que lo pide, y al guardarlo no vuelve a aparecer.
+  - en el primer inicio de sesión sale la pantalla del nombre, tanto si el perfil lo trae como si no, y al confirmarlo no vuelve a aparecer.
 - `lint`, `typecheck` y `build` terminan sin errores ni warnings.
 - Lighthouse en la página de login da accesibilidad ≥ 95.
 
 ### 0.12 Android: esqueleto y login · 2½ días
-Flutter con `applicationId com.gymbro.app`, el tema de tokens, la `AuthGate`, login con Google y con código, y cerrar sesión. Incluye la misma pantalla que pide nombre y apellidos cuando faltan en el perfil (ver 0.11).
+Flutter con `applicationId com.gymbro.app`, el tema de tokens, la `AuthGate`, login con Google y con código, y cerrar sesión. Incluye la misma pantalla para confirmar nombre y apellidos en el primer inicio de sesión (ver 0.11).
 
 Incluye crear la **clave de firma de release**, guardarla fuera del repo con copia de seguridad y documentar dónde está. Si esa clave se pierde, no se pueden publicar más actualizaciones de la app.
 
 **Hecho cuando:**
 - `flutter analyze` da 0 issues.
-- Hay tests de widget de la `AuthGate` (sin sesión → login; con sesión y sin nombre → pantalla del nombre; con sesión y nombre → inicio).
+- Hay tests de widget de la `AuthGate` (sin sesión → login; con sesión y nombre sin confirmar → pantalla del nombre; con sesión y nombre confirmado → inicio).
 - `flutter build apk --release` genera el APK firmado.
 - En un teléfono real, sin VPN y desde Cuba, se completa esta lista:
   - login con Google;
