@@ -135,8 +135,9 @@ select is(
 from personas where nombre in ('dueño A', 'recepción A', 'entrenador A', 'socio A', 'sin gimnasio', 'dueño B');
 
 -- AC-11
+-- Se pide el id y no la estatura: una estatura nula se confundiría con «cero filas».
 select is(
-  pg_temp.ver(quien, format('select height_m::text from public.profiles where id = %L', p.id)),
+  pg_temp.ver(quien, format('select id::text from public.profiles where id = %L', p.id)),
   'cero filas',
   format('%s no ve el perfil de %s', quien, p.nombre)
 )
