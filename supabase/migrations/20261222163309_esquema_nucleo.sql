@@ -51,6 +51,8 @@ create table public.branches (
   is_public boolean not null default false,
   created_at timestamptz not null default now(),
   constraint branches_gym_id_fkey foreign key (gym_id) references public.gyms (id),
+  -- Destino de la FK compuesta de gym_staff.
+  constraint branches_gym_id_id_key unique (gym_id, id),
   constraint branches_name_not_blank check (btrim(name) <> ''),
   constraint branches_public_has_location check (not is_public or location is not null),
   constraint branches_opening_hours_format check (
@@ -60,3 +62,21 @@ create table public.branches (
 alter table public.branches enable row level security;
 
 create index branches_location_idx on public.branches using gist (location);
+
+-- Un rol por fila: quien es dueño y entrenador tiene dos filas. branch_id nulo significa todas las sedes.
+create table public.gym_staff (
+  id uuid primary key default gen_random_uuid(),
+  gym_id uuid not null,
+  user_id uuid not null,
+  role public.gym_role not null,
+  branch_id uuid,
+  created_at timestamptz not null default now(),
+  constraint gym_staff_gym_id_fkey foreign key (gym_id) references public.gyms (id),
+  constraint gym_staff_user_id_fkey foreign key (user_id) references public.profiles (id),
+  -- Compuesta para que la sede sea siempre del mismo gimnasio.
+  constraint gym_staff_branch_fkey foreign key (gym_id, branch_id) references public.branches (gym_id, id),
+  constraint gym_staff_gym_id_user_id_role_key unique (gym_id, user_id, role)
+);
+alter table public.gym_staff enable row level security;
+
+create index gym_staff_user_id_idx on public.gym_staff (user_id);
