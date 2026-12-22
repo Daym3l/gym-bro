@@ -24,3 +24,26 @@ create policy gyms_select on public.gyms for select to authenticated
 create policy gyms_update on public.gyms for update to authenticated
   using (public.is_gym_staff(id, '{owner}'))
   with check (public.is_gym_staff(id, '{owner}'));
+
+-- Sedes: las publicadas y activas las ve cualquiera, también sin cuenta. No se borran: se desactivan.
+grant select (id, gym_id, name, address, municipality, province, location, opening_hours)
+  on public.branches to anon;
+grant select (
+  id, gym_id, name, address, municipality, province, location, opening_hours, is_public, is_active, created_at
+) on public.branches to authenticated;
+grant insert (gym_id, name, address, municipality, province, location, opening_hours, is_public)
+  on public.branches to authenticated;
+grant update (name, address, municipality, province, location, opening_hours, is_public, is_active)
+  on public.branches to authenticated;
+create policy branches_select_public on public.branches for select to anon, authenticated
+  using (is_public and is_active);
+create policy branches_select_gym on public.branches for select to authenticated
+  using (
+    public.is_gym_staff(gym_id, '{owner,reception,trainer}')
+    or (is_active and public.is_gym_member(gym_id))
+  );
+create policy branches_insert on public.branches for insert to authenticated
+  with check (public.is_gym_staff(gym_id, '{owner}'));
+create policy branches_update on public.branches for update to authenticated
+  using (public.is_gym_staff(gym_id, '{owner}'))
+  with check (public.is_gym_staff(gym_id, '{owner}'));

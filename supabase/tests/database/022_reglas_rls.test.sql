@@ -1,5 +1,5 @@
 begin;
-select plan(43);
+select plan(73);
 
 insert into auth.users (id, email) values
   ('00000000-0000-4000-8000-000000000001', 'ana@example.com'),
@@ -165,6 +165,126 @@ select is(
 )
 from unnest(array[$$slug = 'otra-direccion'$$, 'id = gen_random_uuid()', 'created_at = now()']) as cambio;
 
+-- AC-13
+select is(
+  pg_temp.ver('anónimo', 'select name from public.branches'),
+  'Sede A1 · Sede B1',
+  'anon ve exactamente las sedes publicadas y activas'
+);
+select is(
+  pg_temp.hacer('anónimo', $$ select id, gym_id, name, address, municipality, province, location, opening_hours
+                              from public.branches $$),
+  '2',
+  'anon puede leer todas las columnas públicas'
+);
+select is(
+  pg_temp.hacer('anónimo', format('select %s from public.branches', columna)),
+  '42501 permission denied for table branches',
+  'anon no puede leer ' || columna
+)
+from unnest(array['is_active', 'created_at', 'is_public', '*']) as columna;
+
+-- AC-14
+select is(
+  pg_temp.ver('socio A', 'select name from public.branches'),
+  'Sede A1 · Sede A2 · Sede B1',
+  'antes de desactivarla, el socio de A ve la sede A1'
+);
+select is(
+  pg_temp.hacer('dueño A', $$ update public.branches set is_active = false
+                              where id = '00000000-0000-4000-8000-0000000000a1' $$),
+  '1',
+  'el dueño de A desactiva la sede A1'
+);
+select is(
+  pg_temp.ver(quien, 'select name from public.branches'),
+  esperado,
+  'con A1 desactivada: ' || quien
+)
+from (values
+  ('anónimo', 'Sede B1'),
+  ('socio A', 'Sede A2 · Sede B1'),
+  ('dueño A', 'Sede A1 · Sede A2 · Sede A3 · Sede B1'),
+  ('recepción A', 'Sede A1 · Sede A2 · Sede A3 · Sede B1'),
+  ('entrenador A', 'Sede A1 · Sede A2 · Sede A3 · Sede B1')
+) as casos (quien, esperado);
+select is(
+  pg_temp.ver('dueño A', $$ select format('pública %s, activa %s', is_public, is_active) from public.branches
+                            where id = '00000000-0000-4000-8000-0000000000a1' $$),
+  'pública t, activa f',
+  'desactivar la sede no cambia is_public'
+);
+select is(
+  pg_temp.hacer('dueño A', $$ update public.branches set is_active = true
+                              where id = '00000000-0000-4000-8000-0000000000a1' $$),
+  '1',
+  'el dueño de A reactiva la sede A1'
+);
+select is(
+  pg_temp.ver(quien, 'select name from public.branches'),
+  esperado,
+  'con A1 reactivada: ' || quien
+)
+from (values
+  ('anónimo', 'Sede A1 · Sede B1'),
+  ('socio A', 'Sede A1 · Sede A2 · Sede B1')
+) as casos (quien, esperado);
+
+-- AC-15: con la ficha activa ya se comprueba en AC-14
+update public.members set is_active = false where id = '00000000-0000-4000-8000-0000000000c1';
+select is(
+  pg_temp.ver('socio A', 'select name from public.branches'),
+  'Sede A1 · Sede B1',
+  'con la ficha desactivada, el socio de A solo ve las publicadas y activas'
+);
+select is(
+  pg_temp.ver('socio A', 'select name from public.gyms'),
+  'cero filas',
+  'con la ficha desactivada, el socio de A no ve su gimnasio'
+);
+update public.members set is_active = true where id = '00000000-0000-4000-8000-0000000000c1';
+
+-- AC-24
+insert into public.gym_staff (gym_id, user_id, role) values
+  ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-000000000008', 'owner'),
+  ('00000000-0000-4000-8000-00000000000b', '00000000-0000-4000-8000-000000000008', 'owner');
+select is(
+  pg_temp.hacer('dueña de A y B', format(
+    $$ update public.%I set gym_id = '00000000-0000-4000-8000-00000000000b'
+       where gym_id = '00000000-0000-4000-8000-00000000000a' $$, tabla
+  )),
+  '42501 permission denied for table ' || tabla,
+  'la dueña de A y de B no puede mover filas de ' || tabla
+)
+from unnest(array['branches']) as tabla;
+
+-- AC-25
+select is(
+  pg_temp.hacer('dueño A', format(sentencia, columna, valor)),
+  '42501 permission denied for table ' || tabla,
+  format('el dueño de A no puede %s %s en %s', caso, columna, tabla)
+)
+from (values
+  ('branches', 'indicar', $$ insert into public.branches (gym_id, name, %I)
+     values ('00000000-0000-4000-8000-00000000000a', 'Nueva', %L) $$),
+  ('branches', 'cambiar', 'update public.branches set %I = %L')
+) as casos (tabla, caso, sentencia), (values
+  ('id', '00000000-0000-4000-8000-0000000000ee'),
+  ('created_at', '2020-01-01')
+) as columnas (columna, valor);
+
+-- AC-26
+select is(
+  pg_temp.hacer('dueño A', $$ update public.branches set municipality = 'Playa' $$),
+  '3',
+  'sin filtro, el dueño de A cambia tres sedes'
+);
+select results_eq(
+  $$ select name from public.branches where municipality = 'Playa' order by name $$,
+  $$ values ('Sede A1'), ('Sede A2'), ('Sede A3') $$,
+  'las sedes que cambian son las de A'
+);
+
 -- Caso de borde: sesión sin sub o cuenta borrada con la sesión aún válida
 select is(
   pg_temp.ver(quien, format('select id::text from public.%I', tabla)),
@@ -173,6 +293,21 @@ select is(
 )
 from unnest(array['sesión sin sub', 'cuenta borrada']) as quien,
   unnest(array['profiles', 'gyms']) as tabla;
+select is(
+  pg_temp.ver(quien, 'select name from public.branches'),
+  'Sede A1 · Sede B1',
+  quien || ' ve las sedes publicadas y activas, como cualquiera'
+)
+from unnest(array['sesión sin sub', 'cuenta borrada']) as quien;
+select is(
+  pg_temp.hacer(quien, sentencia),
+  format('42501 new row violates row-level security policy for table "%s"', tabla),
+  format('%s no puede insertar en %s', quien, tabla)
+)
+from unnest(array['sesión sin sub', 'cuenta borrada']) as quien, (values
+  ('branches', $$ insert into public.branches (gym_id, name)
+     values ('00000000-0000-4000-8000-00000000000a', 'Nueva') $$)
+) as casos (tabla, sentencia);
 
 select * from finish();
 rollback;
