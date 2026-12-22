@@ -150,6 +150,11 @@ isOneToOne: false
                            },
 "is_gym_staff":
 { Args: { "gym_id": string,"roles": (Database["public"]['Enums']["gym_role"])[] }; Returns: boolean
+                           },
+"nearby_branches":
+{ Args: { "lat": number,"lng": number,"radius_km": number }; Returns: {
+              "address": string,"branch_id": string,"branch_name": string,"distance_km": number,"gym_id": string,"gym_name": string,"latitude": number,"longitude": number,"municipality": string,"opening_hours": string,"province": string
+            }[]
                            }
           }
           Enums: {
