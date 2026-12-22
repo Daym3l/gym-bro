@@ -1,5 +1,5 @@
 begin;
-select plan(116);
+select plan(157);
 
 insert into auth.users (id, email) values
   ('00000000-0000-4000-8000-000000000001', 'ana@example.com'),
@@ -388,6 +388,136 @@ from (values
    '42501 permission denied for function gym_staff_names', 'gimnasio A')
 ) as casos (quien, gimnasio, esperado, caso);
 
+-- AC-19
+select is(
+  pg_temp.ver('entrenador A', 'select first_name from public.members' || filtro),
+  'cero filas',
+  'el entrenador de A no lee members' || filtro
+)
+from unnest(array['', $$ where gym_id = '00000000-0000-4000-8000-00000000000a'$$]) as filtro;
+select is(
+  (select format('%s, %s, %s, %s', prosecdef, provolatile, proconfig, pg_get_function_result(oid))
+   from pg_proc where oid = to_regprocedure('public.gym_member_names(uuid)')),
+  't, s, {"search_path=\"\""}, TABLE(id uuid, first_name text, last_name text)',
+  'gym_member_names es security definer, stable, con search_path vacío y solo devuelve id y nombre'
+);
+select is(
+  (select bool_or(permiso.grantee = 0)
+   from pg_proc as p, aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) as permiso
+   where p.oid = to_regprocedure('public.gym_member_names(uuid)')),
+  false,
+  'PUBLIC no puede ejecutar gym_member_names'
+);
+select is(
+  pg_temp.ver(quien, $$ select concat_ws(' ', right(id::text, 2), first_name, last_name)
+                        from public.gym_member_names('00000000-0000-4000-8000-00000000000a') $$),
+  'c1 Pablo Mora · c2 Nora Vega',
+  quien || ' ve los nombres de los socios activos de A'
+)
+from unnest(array['entrenador A', 'recepción A', 'dueño A']) as quien;
+select is(
+  pg_temp.ver('entrenador A',
+    $$ select first_name from public.gym_member_names('00000000-0000-4000-8000-00000000000b') $$),
+  'cero filas',
+  'el entrenador de A no ve los nombres de los socios de B'
+);
+
+-- AC-20
+select is(
+  pg_temp.ver(quien, format('select first_name from public.gym_member_names(%L)', gimnasio)),
+  esperado,
+  format('gym_member_names: %s, %s', quien, caso)
+)
+from (values
+  ('socio A', '00000000-0000-4000-8000-00000000000a', 'cero filas', 'gimnasio A'),
+  ('sin gimnasio', '00000000-0000-4000-8000-00000000000a', 'cero filas', 'gimnasio A'),
+  ('dueño B', '00000000-0000-4000-8000-00000000000a', 'cero filas', 'gimnasio A'),
+  ('entrenador A', '00000000-0000-4000-8000-0000000000ff', 'cero filas', 'gimnasio inexistente'),
+  ('entrenador A', null, 'cero filas', 'gimnasio nulo'),
+  ('anónimo', '00000000-0000-4000-8000-00000000000a',
+   '42501 permission denied for function gym_member_names', 'gimnasio A')
+) as casos (quien, gimnasio, esperado, caso);
+
+-- AC-21
+select is(
+  pg_temp.ver('socio A', $$ select format('%s, activa %s', first_name, is_active) from public.members $$),
+  'Pablo, activa t',
+  'el socio de A ve solo su ficha'
+);
+select is(
+  pg_temp.hacer('socio A', $$ update public.members set phone = '+53 5000 0009' $$),
+  '0',
+  'el socio de A no puede editar su ficha'
+);
+update public.members set is_active = false where id = '00000000-0000-4000-8000-0000000000c1';
+select is(
+  pg_temp.ver('socio A', $$ select format('%s, activa %s', first_name, is_active) from public.members $$),
+  'Pablo, activa f',
+  'el socio de A ve su ficha también desactivada'
+);
+select is(
+  pg_temp.hacer('socio A', 'update public.members set is_active = true'),
+  '0',
+  'el socio de A no puede reactivar su ficha'
+);
+update public.members set is_active = true where id = '00000000-0000-4000-8000-0000000000c1';
+
+-- AC-22
+select is(
+  pg_temp.hacer('recepción A', $$ insert into public.members (gym_id, first_name, last_name, phone, email)
+    values ('00000000-0000-4000-8000-00000000000a', 'Rita', 'León', '+53 5000 0005', 'rita@example.com') $$),
+  '1',
+  'la recepción de A da de alta a una socia'
+);
+select is(
+  pg_temp.hacer('recepción A', $$ update public.members
+    set first_name = 'Rita María', last_name = 'León Gil', phone = '+53 5000 0006', email = 'rita.leon@example.com'
+    where email = 'rita@example.com' $$),
+  '1',
+  'la recepción de A la edita'
+);
+select is(
+  pg_temp.hacer('recepción A',
+    $$ update public.members set is_active = false where email = 'rita.leon@example.com' $$),
+  '1',
+  'la recepción de A la desactiva'
+);
+select is(
+  pg_temp.ver('recepción A', $$ select concat_ws(' ', first_name, last_name, phone, 'activa', is_active)
+                                from public.members where email = 'rita.leon@example.com' $$),
+  'Rita María León Gil +53 5000 0006 activa f',
+  'los cambios de la recepción se guardan'
+);
+-- Caso de borde: lo correcto es reactivar la ficha, no crear otra
+select is(
+  pg_temp.hacer('recepción A', $$ insert into public.members (gym_id, first_name, last_name, email)
+    values ('00000000-0000-4000-8000-00000000000a', 'Rita', 'León', 'rita.leon@example.com') $$),
+  '23505 duplicate key value violates unique constraint "members_gym_id_email_key"',
+  'el email de una socia desactivada no se puede repetir'
+);
+select is(
+  pg_temp.hacer('recepción A',
+    $$ update public.members set is_active = true where email = 'rita.leon@example.com' $$),
+  '1',
+  'la recepción de A la reactiva'
+);
+
+-- AC-23: en el alta, y después sobre una ficha sin vincular y sobre una vinculada
+select is(
+  pg_temp.hacer(p.nombre, format(sentencia, p.id)),
+  '42501 permission denied for table members',
+  format('%s no puede %s', p.nombre, caso)
+)
+from personas as p, (values
+  ($$ insert into public.members (gym_id, user_id, first_name, last_name, phone)
+      values ('00000000-0000-4000-8000-00000000000a', %L, 'Hugo', 'Paz', '+53 5000 0007') $$,
+   'dar de alta una ficha vinculada a su cuenta'),
+  ($$ update public.members set user_id = %L where id = '00000000-0000-4000-8000-0000000000c2' $$,
+   'vincular una ficha a su cuenta'),
+  ('update public.members set user_id = null where user_id is not null', 'desvincular una ficha')
+) as casos (sentencia, caso)
+where p.nombre in ('dueño A', 'recepción A');
+
 -- AC-24
 insert into public.gym_staff (gym_id, user_id, role) values
   ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-000000000008', 'owner'),
@@ -400,7 +530,7 @@ select is(
   '42501 permission denied for table ' || tabla,
   'la dueña de A y de B no puede mover filas de ' || tabla
 )
-from unnest(array['branches', 'gym_staff']) as tabla;
+from unnest(array['branches', 'gym_staff', 'members']) as tabla;
 
 -- AC-25
 select is(
@@ -414,6 +544,9 @@ from (values
   ('gym_staff', 'indicar', $$ insert into public.gym_staff (gym_id, user_id, role, %I)
      values ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-000000000005', 'trainer', %L) $$),
   ('gym_staff', 'cambiar', 'update public.gym_staff set %I = %L'),
+  ('members', 'indicar', $$ insert into public.members (gym_id, first_name, last_name, phone, %I)
+     values ('00000000-0000-4000-8000-00000000000a', 'Hugo', 'Paz', '+53 5000 0007', %L) $$),
+  ('members', 'cambiar', 'update public.members set %I = %L'),
   ('branches', 'cambiar', 'update public.branches set %I = %L')
 ) as casos (tabla, caso, sentencia), (values
   ('id', '00000000-0000-4000-8000-0000000000ee'),
@@ -443,6 +576,16 @@ select results_eq(
   $$ values ('00000000-0000-4000-8000-00000000000a'::uuid, 5::bigint) $$,
   'los roles que cambian son los de A'
 );
+select is(
+  pg_temp.hacer('dueño A', $$ update public.members set last_name = 'Cambiado' $$),
+  '4',
+  'sin filtro, el dueño de A cambia cuatro fichas'
+);
+select results_eq(
+  $$ select gym_id, count(*) from public.members where last_name = 'Cambiado' group by gym_id $$,
+  $$ values ('00000000-0000-4000-8000-00000000000a'::uuid, 4::bigint) $$,
+  'las fichas que cambian son las de A'
+);
 
 -- Caso de borde: sesión sin sub o cuenta borrada con la sesión aún válida
 select is(
@@ -451,7 +594,7 @@ select is(
   format('%s no ve nada en %s', quien, tabla)
 )
 from unnest(array['sesión sin sub', 'cuenta borrada']) as quien,
-  unnest(array['profiles', 'gyms', 'gym_staff']) as tabla;
+  unnest(array['profiles', 'gyms', 'gym_staff', 'members']) as tabla;
 select is(
   pg_temp.ver(quien, 'select name from public.branches'),
   'Sede A1 · Sede B1',
@@ -466,6 +609,8 @@ select is(
 from unnest(array['sesión sin sub', 'cuenta borrada']) as quien, (values
   ('gym_staff', $$ insert into public.gym_staff (gym_id, user_id, role)
      values ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-000000000005', 'trainer') $$),
+  ('members', $$ insert into public.members (gym_id, first_name, last_name, phone)
+     values ('00000000-0000-4000-8000-00000000000a', 'Hugo', 'Paz', '+53 5000 0007') $$),
   ('branches', $$ insert into public.branches (gym_id, name)
      values ('00000000-0000-4000-8000-00000000000a', 'Nueva') $$)
 ) as casos (tabla, sentencia);

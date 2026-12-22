@@ -78,9 +78,10 @@ from (values
   ('members', 'select', 'anon', '{}'),
   ('members', 'insert', 'anon', '{}'),
   ('members', 'update', 'anon', '{}'),
-  ('members', 'select', 'authenticated', '{}'),
-  ('members', 'insert', 'authenticated', '{}'),
-  ('members', 'update', 'authenticated', '{}')
+  ('members', 'select', 'authenticated',
+   '{id,gym_id,user_id,first_name,last_name,phone,email,is_active,created_at}'),
+  ('members', 'insert', 'authenticated', '{gym_id,first_name,last_name,phone,email}'),
+  ('members', 'update', 'authenticated', '{first_name,last_name,phone,email,is_active}')
 ) as casos (tabla, operacion, rol, esperado);
 
 -- AC-8: un permiso sobre la tabla entera abriría también las columnas futuras.

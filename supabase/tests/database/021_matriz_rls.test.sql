@@ -1,5 +1,5 @@
 begin;
-select plan(112);
+select plan(140);
 
 -- AC-9: 7 actores × 4 operaciones × 5 tablas.
 -- 1 sin gimnasio · 2 socio de A · 3 recepción de A · 4 entrenador de A · 5 dueño de A · 6 dueño de B
@@ -112,6 +112,19 @@ insert into matriz values
    $$ delete from public.gym_staff
       where gym_id = '00000000-0000-4000-8000-00000000000a'
         and user_id = '00000000-0000-4000-8000-000000000004' $$);
+insert into matriz values
+  ('members', 'select', '{P,0,1,3,0,3,2}', 'select id from public.members'),
+  ('members', 'insert', '{P,R,R,1,R,1,R}',
+   $$ insert into public.members (gym_id, first_name, last_name, phone)
+      values ('00000000-0000-4000-8000-00000000000a', 'Rita', 'León', '+53 5000 0001') $$),
+  ('members', 'update', '{P,0,0,1,0,1,0}',
+   $$ update public.members set last_name = 'Otro'
+      where gym_id = '00000000-0000-4000-8000-00000000000a'
+        and user_id = '00000000-0000-4000-8000-000000000002' $$),
+  ('members', 'delete', '{P,P,P,P,P,P,P}',
+   $$ delete from public.members
+      where gym_id = '00000000-0000-4000-8000-00000000000a'
+        and user_id = '00000000-0000-4000-8000-000000000002' $$);
 
 -- Se compara también el mensaje: así una denegación no pasa por el motivo equivocado.
 select is(

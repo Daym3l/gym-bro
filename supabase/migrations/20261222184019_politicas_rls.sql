@@ -87,3 +87,35 @@ as $$
 $$;
 revoke execute on function public.gym_staff_names(uuid) from public, anon;
 grant execute on function public.gym_staff_names(uuid) to authenticated;
+
+-- Socios: los gestionan dueño y recepción; cada socio ve su ficha, también desactivada.
+-- user_id no se puede fijar: una ficha solo se vincula por código de invitación o solicitud aceptada.
+grant select (id, gym_id, user_id, first_name, last_name, phone, email, is_active, created_at)
+  on public.members to authenticated;
+grant insert (gym_id, first_name, last_name, phone, email) on public.members to authenticated;
+grant update (first_name, last_name, phone, email, is_active) on public.members to authenticated;
+create policy members_select on public.members for select to authenticated
+  using (user_id = (select auth.uid()) or public.is_gym_staff(gym_id, '{owner,reception}'));
+create policy members_insert on public.members for insert to authenticated
+  with check (public.is_gym_staff(gym_id, '{owner,reception}'));
+create policy members_update on public.members for update to authenticated
+  using (public.is_gym_staff(gym_id, '{owner,reception}'))
+  with check (public.is_gym_staff(gym_id, '{owner,reception}'));
+
+-- El entrenador ve solo los nombres de los socios activos. No basta una política: usa el mismo rol
+-- de Postgres que dueño y recepción, así que quien pudiera leer la fila podría pedir también el teléfono.
+create function public.gym_member_names(gym_id uuid)
+returns table (id uuid, first_name text, last_name text)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select m.id, m.first_name, m.last_name
+  from public.members as m
+  where m.gym_id = gym_member_names.gym_id
+    and m.is_active
+    and public.is_gym_staff(gym_member_names.gym_id, '{owner,reception,trainer}');
+$$;
+revoke execute on function public.gym_member_names(uuid) from public, anon;
+grant execute on function public.gym_member_names(uuid) to authenticated;
