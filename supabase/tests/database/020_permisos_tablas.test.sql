@@ -60,7 +60,7 @@ from (values
   ('gyms', 'select', 'authenticated', '{id,name,slug,timezone,accepted_currencies,created_at}'),
   ('gyms', 'insert', 'authenticated', '{}'),
   ('gyms', 'update', 'authenticated', '{name,timezone,accepted_currencies}'),
-  ('branches', 'select', 'anon', '{id,gym_id,name,address,municipality,province,location,opening_hours}'),
+  ('branches', 'select', 'anon', '{}'),
   ('branches', 'insert', 'anon', '{}'),
   ('branches', 'update', 'anon', '{}'),
   ('branches', 'select', 'authenticated',
