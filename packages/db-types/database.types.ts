@@ -135,7 +135,12 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            [_ in never]: never
+            "is_gym_member":
+{ Args: { "gym_id": string }; Returns: boolean
+                           },
+"is_gym_staff":
+{ Args: { "gym_id": string,"roles": (Database["public"]['Enums']["gym_role"])[] }; Returns: boolean
+                           }
           }
           Enums: {
             "currency": "CUP"|"USD"|"EUR","gym_role": "owner"|"reception"|"trainer"
