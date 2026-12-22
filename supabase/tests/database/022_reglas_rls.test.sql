@@ -1,5 +1,5 @@
 begin;
-select plan(36);
+select plan(43);
 
 insert into auth.users (id, email) values
   ('00000000-0000-4000-8000-000000000001', 'ana@example.com'),
@@ -143,6 +143,28 @@ select is(
 from unnest(array['dueño A', 'recepción A']) as quien, personas as p
 where p.nombre in ('socio A', 'entrenador A');
 
+-- AC-12
+select is(
+  pg_temp.hacer('dueño A', $$ update public.gyms
+    set name = 'Gimnasio Alfa', timezone = 'America/New_York', accepted_currencies = '{CUP,USD}'
+    where id = '00000000-0000-4000-8000-00000000000a' $$),
+  '1',
+  'el dueño de A cambia nombre, zona horaria y monedas'
+);
+select is(
+  pg_temp.ver('dueño A', $$ select concat_ws(' ', name, timezone, accepted_currencies) from public.gyms $$),
+  'Gimnasio Alfa America/New_York {CUP,USD}',
+  'los cambios del gimnasio se guardan'
+);
+select is(
+  pg_temp.hacer('dueño A', format(
+    $$ update public.gyms set %s where id = '00000000-0000-4000-8000-00000000000a' $$, cambio
+  )),
+  '42501 permission denied for table gyms',
+  'el dueño de A no puede cambiar ' || split_part(cambio, ' ', 1)
+)
+from unnest(array[$$slug = 'otra-direccion'$$, 'id = gen_random_uuid()', 'created_at = now()']) as cambio;
+
 -- Caso de borde: sesión sin sub o cuenta borrada con la sesión aún válida
 select is(
   pg_temp.ver(quien, format('select id::text from public.%I', tabla)),
@@ -150,7 +172,7 @@ select is(
   format('%s no ve nada en %s', quien, tabla)
 )
 from unnest(array['sesión sin sub', 'cuenta borrada']) as quien,
-  unnest(array['profiles']) as tabla;
+  unnest(array['profiles', 'gyms']) as tabla;
 
 select * from finish();
 rollback;
