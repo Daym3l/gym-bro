@@ -20,3 +20,38 @@ as $$
       and m.is_active
   );
 $$;
+
+-- Un gimnasio nunca se queda sin dueño. Para cambiar al único, primero se añade al nuevo.
+-- security definer: un dueño que se quita a sí mismo ya no vería las demás filas por RLS.
+create function public.enforce_last_owner()
+returns trigger
+language plpgsql
+volatile
+security definer
+set search_path = ''
+as $$
+begin
+  -- Serializa las bajas de dueños del mismo gimnasio.
+  perform 1 from public.gyms as g where g.id = old.gym_id for no key update;
+  if not exists (
+    select 1 from public.gym_staff as s
+    where s.gym_id = old.gym_id and s.role = 'owner'
+  ) then
+    raise exception 'El gimnasio debe conservar al menos un dueño' using errcode = '23514';
+  end if;
+  return null;
+end;
+$$;
+revoke execute on function public.enforce_last_owner() from public, anon, authenticated;
+
+-- after, no before: así cada fila ve el resultado completo de la sentencia.
+create trigger gym_staff_last_owner_delete
+  after delete on public.gym_staff
+  for each row
+  when (old.role = 'owner')
+  execute function public.enforce_last_owner();
+create trigger gym_staff_last_owner_update
+  after update on public.gym_staff
+  for each row
+  when (old.role = 'owner' and (new.role <> old.role or new.gym_id <> old.gym_id))
+  execute function public.enforce_last_owner();
