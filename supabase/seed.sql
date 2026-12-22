@@ -2,6 +2,9 @@
 -- Nunca en remoto: ni `supabase db push --include-seed` ni `supabase db reset` contra otra base.
 -- Quién es quién y cómo entrar: docs/desarrollo.md, «Datos de prueba».
 
+-- En una transacción: si la protección salta, no se inserta nada, aunque psql siga tras un error.
+begin;
+
 -- Protege una base en uso, pero no una vacía: desde SQL no hay forma fiable de saber si es la local.
 do $$
 begin
@@ -101,3 +104,5 @@ insert into public.members (id, gym_id, user_id, first_name, last_name, phone, e
    'a0000000-0000-4000-8000-000000000009', 'Elsa', 'Prueba', '+53 0000 0005', 'socio.ejemplo@example.com', true),
   ('e0000000-0000-4000-8000-000000000010', 'b0000000-0000-4000-8000-000000000002',
    null, 'Omar', 'Prueba', '+53 0000 0006', 'sincuenta.ejemplo@example.com', true);
+
+commit;
