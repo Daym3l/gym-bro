@@ -3,3 +3,12 @@
 -- así una columna futura nace cerrada.
 revoke all on public.profiles, public.gyms, public.branches, public.gym_staff, public.members
   from public, anon, authenticated;
+
+-- Perfil: cada persona, solo el suyo. Se crea y se borra con la cuenta.
+grant select (id, first_name, last_name, height_m, created_at) on public.profiles to authenticated;
+grant update (first_name, last_name, height_m) on public.profiles to authenticated;
+create policy profiles_select on public.profiles for select to authenticated
+  using (id = (select auth.uid()));
+create policy profiles_update on public.profiles for update to authenticated
+  using (id = (select auth.uid()))
+  with check (id = (select auth.uid()));
