@@ -39,10 +39,10 @@ Una migración con:
 | Tabla | Contenido |
 |---|---|
 | `profiles` | Persona que usa la app: nombre, apellidos, estatura |
-| `gyms` | Nombre, `slug` único, `timezone` (por defecto `America/Havana`), monedas aceptadas (`CUP`, `USD`) |
+| `gyms` | Nombre, `slug` único, `timezone` (por defecto `America/Havana`), monedas aceptadas (`CUP`, `USD`, `EUR`) |
 | `branches` | `gym_id`, nombre, dirección, municipio, provincia, `location geography(Point,4326)` con índice GIST, horario, `is_public` |
-| `gym_staff` | `user_id`, `gym_id`, `role` (`owner`, `admin`, `reception`, `trainer`), `branch_id` opcional |
-| `members` | `gym_id`, `user_id` opcional, nombre, apellidos, teléfono o email (al menos uno, por `CHECK`) |
+| `gym_staff` | `user_id`, `gym_id`, `role` (`owner`, `reception`, `trainer`; una persona puede tener varios), `branch_id` opcional |
+| `members` | `gym_id`, `user_id` opcional, nombre, apellidos, teléfono o email (al menos uno, por `CHECK`; únicos por gimnasio) |
 
 **Hecho cuando:**
 - La migración aplica con `supabase db reset`.
@@ -67,11 +67,11 @@ Políticas para todas las tablas. La suite pgTAP prueba la matriz actor × tabla
 - anónimo;
 - usuario sin gimnasio;
 - socio del gimnasio A;
-- recepción A, entrenador A, admin A y dueño A;
-- admin del gimnasio B.
+- recepción A, entrenador A y dueño A;
+- dueño del gimnasio B.
 
 **Hecho cuando:**
-- Todas las combinaciones de la matriz tienen al menos una aserción: hay 8 actores × 5 tablas × 4 operaciones, ≥ 160 aserciones.
+- Todas las combinaciones de la matriz tienen al menos una aserción: hay 7 actores × 5 tablas × 4 operaciones, ≥ 140 aserciones.
 - 0 fallos.
 - Hay un test que lista las tablas de `public` con `rowsecurity = false` y exige que el resultado esté vacío. Así ninguna tabla futura se olvida de RLS.
 - Al quitar una política a propósito, la suite se pone en rojo. Esto se comprueba una vez y se deja anotado en el PR.

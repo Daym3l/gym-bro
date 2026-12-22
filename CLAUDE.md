@@ -24,7 +24,7 @@ scripts/gates.sh    Compuertas (las mismas en local y en CI)
 ```
 
 - **Capas:** Postgres (datos + reglas de negocio en RPCs/triggers + RLS) → clientes web y móvil que solo presentan y llaman a RPCs. Nada de reglas de negocio duplicadas en TypeScript o Dart.
-- **Modelo de identidad:** `profiles` (toda persona) · `gyms` (cliente del SaaS) · `branches` (sedes con `location geography(Point,4326)`) · `gym_staff` (rol por gimnasio: owner, admin, reception, trainer) · `members` (persona ↔ gimnasio, `user_id` opcional).
+- **Modelo de identidad:** `profiles` (toda persona) · `gyms` (cliente del SaaS) · `branches` (sedes con `location geography(Point,4326)`) · `gym_staff` (roles por gimnasio: owner, reception, trainer; una persona puede tener varios) · `members` (persona ↔ gimnasio, `user_id` opcional).
 - **Autorización:** funciones `is_gym_staff(gym_id, roles[])` e `is_gym_member(gym_id)` usadas por las políticas RLS.
 - **Auth:** Google + código OTP de 6 dígitos por email (no enlace mágico).
 - **Geolocalización:** RPC `nearby_branches(lat, lng, radius_km)`; solo sedes con `is_public = true`.

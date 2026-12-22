@@ -76,7 +76,7 @@ Cuando empiece la Fase 0, los tokens se copian al repo (`packages/design-tokens/
 | `profiles` | Toda persona que usa la app, pertenezca o no a un gimnasio |
 | `gyms` | El negocio (cliente del SaaS) |
 | `branches` | Cada sede del gimnasio, con su ubicación |
-| `gym_staff` | Rol de una persona **en un gimnasio concreto** (admin, recepción, entrenador) |
+| `gym_staff` | Rol de una persona **en un gimnasio concreto** (dueño, recepción, entrenador); puede tener varios |
 | `members` | Relación persona ↔ gimnasio; `user_id` opcional para socios dados de alta sin app |
 
 **Vinculación socio ↔ cuenta**, nunca automática por email o teléfono (permitiría apropiarse de la ficha de otro):
@@ -90,7 +90,7 @@ Cuando empiece la Fase 0, los tokens se copian al repo (`packages/design-tokens/
 
 - La ubicación es **de cada sede**, no del gimnasio: una cadena con 3 sedes son 3 puntos en el mapa.
 - `branches.location` es `geography(Point, 4326)` con índice GIST, más dirección, municipio, provincia, horario y `is_public`.
-- El admin marca la ubicación con un **pin en el mapa**; la geocodificación por dirección es poco fiable en Cuba.
+- El dueño marca la ubicación con un **pin en el mapa**; la geocodificación por dirección es poco fiable en Cuba.
 - Búsqueda de cercanos con la RPC `nearby_branches(lat, lng, radio)` (`ST_DWithin`, ordenada por distancia). Solo aparecen sedes publicadas.
 - La ubicación del usuario **no se guarda**: solo se usa en la consulta.
 
@@ -103,7 +103,7 @@ No hay pasarela automática: Transfermóvil no ofrece una API pública de confir
 - **Transfermóvil:** el socio reporta el pago con el número de transacción → queda `pending` → el staff lo confirma. `UNIQUE (gym_id, transaction_id)` impide reusar un comprobante.
 - **Efectivo:** lo registra el staff, queda constancia de quién, con cierre de caja por turno.
 - `confirm_payment()` confirma el pago y extiende la membresía en una sola transacción.
-- Cada pago guarda su moneda (CUP / USD).
+- Cada pago guarda su moneda (CUP / USD / EUR).
 - El mismo modelo sirve para que cada gimnasio le pague a la plataforma.
 
 ---
@@ -142,16 +142,17 @@ No hay pasarela automática: Transfermóvil no ofrece una API pública de confir
 | Fase | Alcance | Criterio de cierre |
 |---|---|---|
 | **0. Base** ([tareas](docs/fase-0.md)) | Monorepo; esquema `profiles`, `gyms`, `branches` (PostGIS), `gym_staff`, `members`; RLS + tests (aislamiento entre gimnasios, lectura pública de sedes publicadas, privacidad de rutinas personales); auth (Google + código por email); CI | Los tests de RLS pasan en CI |
-| **1. Cobro y socios** | Web: socios, planes, pagos manuales, reversos, membresías, cierre de caja, sedes con pin en mapa. Móvil: vincular cuenta por invitación, estado de membresía, reporte de pago. Distribución APK/Apklis solo para el piloto | El gimnasio piloto gestiona un mes de cobros sin libreta |
+| **1. Cobro y socios** | Alta manual del gimnasio piloto y su dueño (la hace el equipo). Web: personal (el dueño añade recepción y entrenadores), socios, planes, pagos manuales, reversos, membresías, cierre de caja, sedes con pin en mapa. Móvil: vincular cuenta por invitación, estado de membresía, reporte de pago. Distribución APK/Apklis solo para el piloto | El gimnasio piloto gestiona un mes de cobros sin libreta |
 | **2. Acceso** | Check-in con QR firmado (validable sin conexión), asistencia, notificaciones de vencimiento | La recepción funciona aunque se caiga internet |
 | **3. Rutinas** | Catálogo de ejercicios y tipos de aparato, rutinas personales, plantillas del gimnasio, asignación entrenador → socio | — |
-| **4. Registro de entrenamientos** | Series, repeticiones y pesos reales, registro sin conexión, progreso del mes (toneladas equivalentes, escalera de hitos, tarjeta para compartir) | Un usuario sin gimnasio usa la app a diario sin conexión. **Lanzamiento público** |
+| **4. Registro de entrenamientos** | Series, repeticiones y pesos reales, registro sin conexión, progreso del mes (toneladas equivalentes, escalera de hitos, tarjeta para compartir), medidas corporales (estatura, historial de peso, IMC) | Un usuario sin gimnasio usa la app a diario sin conexión. **Lanzamiento público** |
 | **5. Aparatos y averías** | Áreas, unidades de aparatos, QR por unidad, incidencias y reparaciones, aviso en rutinas | — |
 | **6. Descubrimiento y SaaS** | Perfil público de sede, gimnasios cercanos, solicitud de afiliación, alta de gimnasios por su cuenta, cobro gimnasio → plataforma, límites por plan | — |
 
 **Notas sobre el orden**
 
 - Cobro y acceso van primero porque quien paga es el gimnasio.
+- Hasta la Fase 6 los gimnasios no se registran por su cuenta: los da de alta el equipo.
 - Rutinas antes que averías: sirven a las dos audiencias, y el catálogo de tipos de aparato que crean lo reutilizan las averías.
 - El registro de entrenamientos sigue a las rutinas: sin él, la app no aporta valor diario a quien no tiene gimnasio.
 - El buscador de cercanos sale con el alta de gimnasios: con pocos gimnasios en el mapa no aporta valor. La ubicación se guarda desde la Fase 0.
@@ -174,7 +175,7 @@ No hay pasarela automática: Transfermóvil no ofrece una API pública de confir
 - [x] Login: Google + código de 6 dígitos por email (OTP, no enlace mágico: el código se escribe en la app sin salir de ella). Requiere un SMTP propio en Supabase; el integrado solo envía unos pocos correos por hora. Probar la entrega a buzones `@nauta.cu` antes de la Fase 1.
 - [x] Nombre final: **Gym Bro**. Falta logotipo.
 - [x] Identificador Android: `com.gymbro.app`. Antes de la primera publicación, comprobar que no esté ocupado en Apklis ni en Google Play: después de publicar ya no se puede cambiar.
-- [x] Monedas: **CUP y USD**. Cada plan tiene precio en una o en ambas monedas; cada pago guarda su moneda. **Nunca se convierte automáticamente** (la tasa informal cambia a diario): la caja y los reportes muestran un total por moneda.
+- [x] Monedas: **CUP, USD y EUR**. Cada plan tiene precio en una o varias monedas; cada pago guarda su moneda. **Nunca se convierte automáticamente** (la tasa informal cambia a diario): la caja y los reportes muestran un total por moneda.
 - [x] Datos del socio: nombre y apellidos (más un contacto: teléfono o email, para la invitación). Peso y estatura para el IMC (ver «Medidas corporales»).
 
 ### Pendiente de decidir
@@ -191,7 +192,7 @@ Ninguna.
 **Pueden esperar**
 
 - [ ] Precio del SaaS y límites por plan (Fase 6).
-- [ ] Métodos de pago en USD: ¿solo efectivo, o también transferencias en USD/MLC?
+- [ ] Métodos de pago en USD y EUR: ¿solo efectivo, o también transferencias (USD/EUR/MLC)?
 - [ ] Unidades de peso: solo kg o también lb (Fase 4).
 - [ ] Escalera de objetos y sus pesos verificados (Fase 4).
 - [ ] iOS: fuera por ahora.

@@ -63,7 +63,7 @@ Ejecuta siempre `db` y las áreas que toque la spec. Una compuerta en rojo bloqu
 
 ### Dinero
 - Los pagos no se editan ni se borran: un error se corrige con una fila de reverso.
-- Cada pago guarda su moneda (`CUP` o `USD`). Nunca se convierte entre monedas; los totales van por moneda.
+- Cada pago guarda su moneda (`CUP`, `USD` o `EUR`). Nunca se convierte entre monedas; los totales van por moneda.
 - `UNIQUE (gym_id, transaction_id)` en pagos por Transfermóvil.
 
 ### Identidad y privacidad
