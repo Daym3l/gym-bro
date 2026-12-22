@@ -26,3 +26,14 @@ create table public.gyms (
   )
 );
 alter table public.gyms enable row level security;
+
+create table public.profiles (
+  id uuid primary key,
+  first_name text,
+  last_name text,
+  height_m numeric(3, 2),
+  created_at timestamptz not null default now(),
+  constraint profiles_id_fkey foreign key (id) references auth.users (id) on delete cascade,
+  constraint profiles_height_m_range check (height_m between 0.50 and 3.00)
+);
+alter table public.profiles enable row level security;
