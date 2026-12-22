@@ -141,13 +141,13 @@ No hay pasarela automática: Transfermóvil no ofrece una API pública de confir
 
 | Fase | Alcance | Criterio de cierre |
 |---|---|---|
-| **0. Base** ([tareas](docs/fase-0.md)) | Monorepo; esquema `profiles`, `gyms`, `branches` (PostGIS), `gym_staff`, `members`; RLS + tests (aislamiento entre gimnasios, lectura pública de sedes publicadas, privacidad de rutinas personales); auth (Google + código por email); CI | Los tests de RLS pasan en CI |
-| **1. Cobro y socios** | Alta manual del gimnasio piloto y su dueño (la hace el equipo). Web: personal (el dueño añade recepción y entrenadores; la persona acepta el nombramiento y puede renunciar a su rol), socios, planes, pagos manuales, reversos, membresías, cierre de caja, sedes con pin en mapa. Móvil: vincular cuenta por invitación, estado de membresía, reporte de pago. Distribución APK/Apklis solo para el piloto | El gimnasio piloto gestiona un mes de cobros sin libreta |
+| **0. Base** ([tareas](docs/fase-0.md)) | Monorepo; esquema `profiles`, `gyms`, `branches` (PostGIS), `gym_staff`, `members`; RLS + tests (aislamiento entre gimnasios, lectura de sedes publicadas con cuenta, privacidad de rutinas personales); auth (Google + código por email); CI | Los tests de RLS pasan en CI |
+| **1. Cobro y socios** | Alta manual del gimnasio piloto y su dueño (la hace el equipo). Web: personal (el dueño añade recepción y entrenadores; la persona acepta el nombramiento y puede renunciar a su rol), socios, planes, pagos manuales, reversos, membresías, cierre de caja, sedes con pin en mapa, logo del gimnasio (opcional, lo sube el dueño). Móvil: vincular cuenta por invitación, estado de membresía, reporte de pago. Distribución APK/Apklis solo para el piloto | El gimnasio piloto gestiona un mes de cobros sin libreta |
 | **2. Acceso** | Check-in con QR firmado (validable sin conexión), asistencia, notificaciones de vencimiento | La recepción funciona aunque se caiga internet |
 | **3. Rutinas** | Catálogo de ejercicios y tipos de aparato, rutinas personales, plantillas del gimnasio, asignación entrenador → socio | — |
 | **4. Registro de entrenamientos** | Series, repeticiones y pesos reales, registro sin conexión, progreso del mes (toneladas equivalentes, escalera de hitos, tarjeta para compartir), medidas corporales (estatura, historial de peso, IMC) | Un usuario sin gimnasio usa la app a diario sin conexión. **Lanzamiento público** |
 | **5. Aparatos y averías** | Áreas, unidades de aparatos, QR por unidad, incidencias y reparaciones, aviso en rutinas | — |
-| **6. Descubrimiento y SaaS** | Perfil público de sede, gimnasios cercanos, solicitud de afiliación, alta de gimnasios por su cuenta, cobro gimnasio → plataforma, límites por plan | — |
+| **6. Descubrimiento y SaaS** | Perfil público de sede, gimnasios cercanos (con nombre y logo del gimnasio), solicitud de afiliación, alta de gimnasios por su cuenta, cobro gimnasio → plataforma, límites por plan | — |
 
 **Notas sobre el orden**
 

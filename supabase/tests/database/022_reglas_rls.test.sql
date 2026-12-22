@@ -169,14 +169,14 @@ from unnest(array[$$slug = 'otra-direccion'$$, 'id = gen_random_uuid()', 'create
 -- AC-13
 select is(
   pg_temp.ver('anónimo', 'select name from public.branches'),
-  'Sede A1 · Sede B1',
-  'anon ve exactamente las sedes publicadas y activas'
+  '42501 permission denied for table branches',
+  'anon no ve ninguna sede'
 );
 select is(
   pg_temp.hacer('anónimo', $$ select id, gym_id, name, address, municipality, province, location, opening_hours
                               from public.branches $$),
-  '2',
-  'anon puede leer todas las columnas públicas'
+  '42501 permission denied for table branches',
+  'anon no puede leer las columnas que antes eran públicas'
 );
 select is(
   pg_temp.hacer('anónimo', format('select %s from public.branches', columna)),
@@ -203,7 +203,7 @@ select is(
   'con A1 desactivada: ' || quien
 )
 from (values
-  ('anónimo', 'Sede B1'),
+  ('sin gimnasio', 'Sede B1'),
   ('socio A', 'Sede A2 · Sede B1'),
   ('dueño A', 'Sede A1 · Sede A2 · Sede A3 · Sede B1'),
   ('recepción A', 'Sede A1 · Sede A2 · Sede A3 · Sede B1'),
@@ -227,7 +227,7 @@ select is(
   'con A1 reactivada: ' || quien
 )
 from (values
-  ('anónimo', 'Sede A1 · Sede B1'),
+  ('sin gimnasio', 'Sede A1 · Sede B1'),
   ('socio A', 'Sede A1 · Sede A2 · Sede B1')
 ) as casos (quien, esperado);
 
