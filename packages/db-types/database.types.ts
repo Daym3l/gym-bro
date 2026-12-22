@@ -135,7 +135,12 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "is_gym_member":
+            "gym_staff_names":
+{ Args: { "gym_id": string }; Returns: {
+              "branch_id": string,"first_name": string,"last_name": string,"role": Database["public"]['Enums']["gym_role"],"staff_id": string,"user_id": string
+            }[]
+                           },
+"is_gym_member":
 { Args: { "gym_id": string }; Returns: boolean
                            },
 "is_gym_staff":

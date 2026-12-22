@@ -72,9 +72,9 @@ from (values
   ('gym_staff', 'select', 'anon', '{}'),
   ('gym_staff', 'insert', 'anon', '{}'),
   ('gym_staff', 'update', 'anon', '{}'),
-  ('gym_staff', 'select', 'authenticated', '{}'),
-  ('gym_staff', 'insert', 'authenticated', '{}'),
-  ('gym_staff', 'update', 'authenticated', '{}'),
+  ('gym_staff', 'select', 'authenticated', '{id,gym_id,user_id,role,branch_id,created_at}'),
+  ('gym_staff', 'insert', 'authenticated', '{gym_id,user_id,role,branch_id}'),
+  ('gym_staff', 'update', 'authenticated', '{role,branch_id}'),
   ('members', 'select', 'anon', '{}'),
   ('members', 'insert', 'anon', '{}'),
   ('members', 'update', 'anon', '{}'),
@@ -92,8 +92,8 @@ select results_eq(
        unnest(array['anon', 'authenticated']) as rol
      where has_table_privilege(rol, 'public.' || t.tabla, permiso)
      order by 1, 2, 3 $$,
-  $$ select null::text, null::text, null::text where false $$,
-  'ningún permiso se concede sobre la tabla entera'
+  $$ values ('gym_staff', 'delete', 'authenticated') $$,
+  'el único permiso sobre una tabla entera es delete en gym_staff'
 );
 
 select * from finish();

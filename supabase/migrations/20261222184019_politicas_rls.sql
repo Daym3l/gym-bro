@@ -47,3 +47,43 @@ create policy branches_insert on public.branches for insert to authenticated
 create policy branches_update on public.branches for update to authenticated
   using (public.is_gym_staff(gym_id, '{owner}'))
   with check (public.is_gym_staff(gym_id, '{owner}'));
+
+-- Personal: cada uno ve su propio rol; la lista completa y los cambios, solo el dueño.
+grant select (id, gym_id, user_id, role, branch_id, created_at) on public.gym_staff to authenticated;
+grant insert (gym_id, user_id, role, branch_id) on public.gym_staff to authenticated;
+grant update (role, branch_id) on public.gym_staff to authenticated;
+grant delete on public.gym_staff to authenticated;
+create policy gym_staff_select on public.gym_staff for select to authenticated
+  using (user_id = (select auth.uid()) or public.is_gym_staff(gym_id, '{owner}'));
+create policy gym_staff_insert on public.gym_staff for insert to authenticated
+  with check (public.is_gym_staff(gym_id, '{owner}'));
+create policy gym_staff_update on public.gym_staff for update to authenticated
+  using (public.is_gym_staff(gym_id, '{owner}'))
+  with check (public.is_gym_staff(gym_id, '{owner}'));
+create policy gym_staff_delete on public.gym_staff for delete to authenticated
+  using (public.is_gym_staff(gym_id, '{owner}'));
+
+-- El dueño ve los nombres de su personal sin abrir profiles, que incluye la estatura.
+-- Sin permiso, cero filas. Los nombres pueden ser nulos.
+create function public.gym_staff_names(gym_id uuid)
+returns table (
+  staff_id uuid,
+  user_id uuid,
+  role public.gym_role,
+  branch_id uuid,
+  first_name text,
+  last_name text
+)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select s.id, s.user_id, s.role, s.branch_id, p.first_name, p.last_name
+  from public.gym_staff as s
+  join public.profiles as p on p.id = s.user_id
+  where s.gym_id = gym_staff_names.gym_id
+    and public.is_gym_staff(gym_staff_names.gym_id, '{owner}');
+$$;
+revoke execute on function public.gym_staff_names(uuid) from public, anon;
+grant execute on function public.gym_staff_names(uuid) to authenticated;

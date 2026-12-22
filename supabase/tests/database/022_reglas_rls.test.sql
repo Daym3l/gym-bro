@@ -1,5 +1,5 @@
 begin;
-select plan(73);
+select plan(116);
 
 insert into auth.users (id, email) values
   ('00000000-0000-4000-8000-000000000001', 'ana@example.com'),
@@ -244,6 +244,150 @@ select is(
 );
 update public.members set is_active = true where id = '00000000-0000-4000-8000-0000000000c1';
 
+-- AC-16
+select is(
+  pg_temp.hacer(nombre, format(
+    $$ insert into public.gym_staff (gym_id, user_id, role)
+       values ('00000000-0000-4000-8000-00000000000a', %L, 'owner') $$, id
+  )),
+  '42501 new row violates row-level security policy for table "gym_staff"',
+  nombre || ' no puede asignarse el rol de dueño'
+)
+from personas where nombre in ('sin gimnasio', 'socio A', 'recepción A', 'entrenador A');
+select is(
+  pg_temp.hacer(nombre, format($$ update public.gym_staff set role = 'owner' where user_id = %L $$, id)),
+  '0',
+  nombre || ' no puede cambiar el rol que tenga'
+)
+from personas where nombre in ('sin gimnasio', 'socio A', 'recepción A', 'entrenador A');
+
+-- AC-3, como dueño
+select is(
+  pg_temp.hacer('dueño A', sentencia || $$ where user_id = '00000000-0000-4000-8000-000000000001' $$),
+  '23514 El gimnasio debe conservar al menos un dueño',
+  'el único dueño de A ' || caso
+)
+from (values
+  ('delete from public.gym_staff', 'no puede quitarse a sí mismo'),
+  ($$ update public.gym_staff set role = 'trainer' $$, 'no puede cambiarse el rol')
+) as casos (sentencia, caso);
+select is(
+  pg_temp.ver('dueño A', $$ select user_id::text from public.gym_staff where role = 'owner' $$),
+  '00000000-0000-4000-8000-000000000001',
+  'el único dueño de A sigue siéndolo'
+);
+
+-- AC-17
+select is(
+  pg_temp.hacer('dueño A', format(
+    $$ insert into public.gym_staff (gym_id, user_id, role)
+       values (%L, '00000000-0000-4000-8000-000000000007', 'owner') $$, gimnasio
+  )),
+  esperado,
+  'el dueño de A añade a otro dueño en ' || caso
+)
+from (values
+  ('00000000-0000-4000-8000-00000000000a', '1', 'A: se acepta'),
+  ('00000000-0000-4000-8000-00000000000b',
+   '42501 new row violates row-level security policy for table "gym_staff"', 'B: se rechaza')
+) as casos (gimnasio, esperado, caso);
+
+-- AC-4, como dueño
+select is(
+  pg_temp.hacer('dueño A', sentencia || $$ where role = 'owner' $$),
+  '23514 El gimnasio debe conservar al menos un dueño',
+  'una sola sentencia no puede ' || caso
+)
+from (values
+  ('delete from public.gym_staff', 'quitar a los dos dueños'),
+  ($$ update public.gym_staff set role = 'trainer' $$, 'cambiar el rol de los dos dueños')
+) as casos (sentencia, caso);
+select is(
+  pg_temp.ver('dueño A', $$ select user_id::text from public.gym_staff where role = 'owner' $$),
+  '00000000-0000-4000-8000-000000000001 · 00000000-0000-4000-8000-000000000007',
+  'los dos dueños de A se conservan'
+);
+select is(
+  pg_temp.hacer('segundo dueño A', $$ update public.gym_staff set role = 'trainer'
+                                      where user_id = '00000000-0000-4000-8000-000000000007' $$),
+  '1',
+  'con dos dueños, uno puede cambiarse el rol'
+);
+select is(
+  pg_temp.hacer('dueño A', $$ update public.gym_staff set role = 'owner'
+                              where user_id = '00000000-0000-4000-8000-000000000007' $$),
+  '1',
+  'el dueño de A vuelve a nombrarlo dueño'
+);
+select is(
+  pg_temp.hacer('segundo dueño A', $$ delete from public.gym_staff
+                                      where user_id = '00000000-0000-4000-8000-000000000007' $$),
+  '1',
+  'con dos dueños, uno puede quitarse a sí mismo'
+);
+select is(
+  pg_temp.ver('dueño A', $$ select user_id::text from public.gym_staff where role = 'owner' $$),
+  '00000000-0000-4000-8000-000000000001',
+  'en A queda el otro dueño'
+);
+
+-- AC-18
+select is(
+  (select format('%s, %s, %s, %s', prosecdef, provolatile, proconfig, pg_get_function_result(oid))
+   from pg_proc where oid = to_regprocedure('public.gym_staff_names(uuid)')),
+  't, s, {"search_path=\"\""}, TABLE(staff_id uuid, user_id uuid, role gym_role, branch_id uuid, '
+    || 'first_name text, last_name text)',
+  'gym_staff_names es security definer, stable, con search_path vacío y sin la estatura'
+);
+-- En una ACL, grantee 0 es PUBLIC; una ACL nula equivale a los permisos por defecto.
+select is(
+  (select bool_or(permiso.grantee = 0)
+   from pg_proc as p, aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) as permiso
+   where p.oid = to_regprocedure('public.gym_staff_names(uuid)')),
+  false,
+  'PUBLIC no puede ejecutar gym_staff_names'
+);
+-- Ana tiene dos roles; Luis entró con código y aún no tiene nombre.
+insert into public.gym_staff (gym_id, user_id, role) values
+  ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-000000000001', 'trainer');
+update public.profiles as p set first_name = n.first_name, last_name = n.last_name
+from (values
+  ('00000000-0000-4000-8000-000000000001'::uuid, 'Ana', 'Ruiz'),
+  ('00000000-0000-4000-8000-000000000002', null, null),
+  ('00000000-0000-4000-8000-000000000003', 'Eva', 'Paz')
+) as n (id, first_name, last_name)
+where p.id = n.id;
+select is(
+  pg_temp.ver('dueño A', $$ select format('%s: %s %s', role, coalesce(first_name, '-'), coalesce(last_name, '-'))
+                            from public.gym_staff_names('00000000-0000-4000-8000-00000000000a') $$),
+  'owner: Ana Ruiz · reception: - - · trainer: Ana Ruiz · trainer: Eva Paz',
+  'el dueño de A ve una fila por rol, con el nombre de cada persona'
+);
+select is(
+  pg_temp.hacer('dueño A', $$
+    select 1 from public.gym_staff_names('00000000-0000-4000-8000-00000000000a') as n
+    join public.gym_staff as s on s.id = n.staff_id and s.user_id = n.user_id and s.role = n.role
+      and s.branch_id is not distinct from n.branch_id $$),
+  '4',
+  'staff_id, user_id, role y branch_id son los de cada fila de gym_staff'
+);
+select is(
+  pg_temp.ver(quien, format('select first_name from public.gym_staff_names(%L)', gimnasio)),
+  esperado,
+  format('gym_staff_names: %s, %s', quien, caso)
+)
+from (values
+  ('recepción A', '00000000-0000-4000-8000-00000000000a', 'cero filas', 'gimnasio A'),
+  ('entrenador A', '00000000-0000-4000-8000-00000000000a', 'cero filas', 'gimnasio A'),
+  ('socio A', '00000000-0000-4000-8000-00000000000a', 'cero filas', 'gimnasio A'),
+  ('dueño B', '00000000-0000-4000-8000-00000000000a', 'cero filas', 'gimnasio A'),
+  ('dueño A', '00000000-0000-4000-8000-00000000000b', 'cero filas', 'gimnasio B'),
+  ('dueño A', '00000000-0000-4000-8000-0000000000ff', 'cero filas', 'gimnasio inexistente'),
+  ('dueño A', null, 'cero filas', 'gimnasio nulo'),
+  ('anónimo', '00000000-0000-4000-8000-00000000000a',
+   '42501 permission denied for function gym_staff_names', 'gimnasio A')
+) as casos (quien, gimnasio, esperado, caso);
+
 -- AC-24
 insert into public.gym_staff (gym_id, user_id, role) values
   ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-000000000008', 'owner'),
@@ -256,7 +400,7 @@ select is(
   '42501 permission denied for table ' || tabla,
   'la dueña de A y de B no puede mover filas de ' || tabla
 )
-from unnest(array['branches']) as tabla;
+from unnest(array['branches', 'gym_staff']) as tabla;
 
 -- AC-25
 select is(
@@ -267,6 +411,9 @@ select is(
 from (values
   ('branches', 'indicar', $$ insert into public.branches (gym_id, name, %I)
      values ('00000000-0000-4000-8000-00000000000a', 'Nueva', %L) $$),
+  ('gym_staff', 'indicar', $$ insert into public.gym_staff (gym_id, user_id, role, %I)
+     values ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-000000000005', 'trainer', %L) $$),
+  ('gym_staff', 'cambiar', 'update public.gym_staff set %I = %L'),
   ('branches', 'cambiar', 'update public.branches set %I = %L')
 ) as casos (tabla, caso, sentencia), (values
   ('id', '00000000-0000-4000-8000-0000000000ee'),
@@ -284,6 +431,18 @@ select results_eq(
   $$ values ('Sede A1'), ('Sede A2'), ('Sede A3') $$,
   'las sedes que cambian son las de A'
 );
+select is(
+  pg_temp.hacer('dueño A',
+    $$ update public.gym_staff set branch_id = '00000000-0000-4000-8000-0000000000a2' $$),
+  '5',
+  'sin filtro, el dueño de A cambia los cinco roles de A'
+);
+select results_eq(
+  $$ select gym_id, count(*) from public.gym_staff
+     where branch_id = '00000000-0000-4000-8000-0000000000a2' group by gym_id $$,
+  $$ values ('00000000-0000-4000-8000-00000000000a'::uuid, 5::bigint) $$,
+  'los roles que cambian son los de A'
+);
 
 -- Caso de borde: sesión sin sub o cuenta borrada con la sesión aún válida
 select is(
@@ -292,7 +451,7 @@ select is(
   format('%s no ve nada en %s', quien, tabla)
 )
 from unnest(array['sesión sin sub', 'cuenta borrada']) as quien,
-  unnest(array['profiles', 'gyms']) as tabla;
+  unnest(array['profiles', 'gyms', 'gym_staff']) as tabla;
 select is(
   pg_temp.ver(quien, 'select name from public.branches'),
   'Sede A1 · Sede B1',
@@ -305,6 +464,8 @@ select is(
   format('%s no puede insertar en %s', quien, tabla)
 )
 from unnest(array['sesión sin sub', 'cuenta borrada']) as quien, (values
+  ('gym_staff', $$ insert into public.gym_staff (gym_id, user_id, role)
+     values ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-000000000005', 'trainer') $$),
   ('branches', $$ insert into public.branches (gym_id, name)
      values ('00000000-0000-4000-8000-00000000000a', 'Nueva') $$)
 ) as casos (tabla, sentencia);
