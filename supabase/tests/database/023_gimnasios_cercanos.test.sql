@@ -1,5 +1,5 @@
 begin;
-select plan(25);
+select plan(49);
 
 insert into auth.users (id, email) values
   ('00000000-0000-4000-8000-000000000001', 'ana@example.com'),
@@ -222,6 +222,43 @@ select is(
   array['search_path=""'],
   'nearby_branches tiene el search_path vacío'
 );
+delete from public.branches;
+
+-- AC-10
+select is(
+  pg_temp.buscar('sin gimnasio', lat, lng, radio),
+  '22023 ' || mensaje,
+  format('no se acepta lat %s, lng %s, radio %s',
+    coalesce(lat::text, 'nula'), coalesce(lng::text, 'nula'), coalesce(radio::text, 'nulo'))
+)
+from (
+  select valor, -82.38, 10, 'La latitud debe estar entre -90 y 90'
+  from unnest('{NULL,NaN,Infinity,-Infinity,-90.1,90.1}'::double precision[]) as valor
+  union all
+  select 23.13, valor, 10, 'La longitud debe estar entre -180 y 180'
+  from unnest('{NULL,NaN,Infinity,-Infinity,-180.1,180.1}'::double precision[]) as valor
+  union all
+  select 23.13, -82.38, valor, 'El radio debe ser mayor que 0 y de 100 km como máximo'
+  from unnest('{NULL,NaN,Infinity,-Infinity,0,-1,100.1}'::double precision[]) as valor
+) as casos (lat, lng, radio, mensaje);
+
+-- AC-11: una sede en cada límite, para comprobar además que se busca en ese punto. 180 y -180 son el mismo.
+insert into public.branches (gym_id, name, location, is_public) values
+  ('00000000-0000-4000-8000-00000000000a', 'Polo norte', 'POINT(0 90)', true),
+  ('00000000-0000-4000-8000-00000000000a', 'Polo sur', 'POINT(0 -90)', true),
+  ('00000000-0000-4000-8000-00000000000a', 'Antimeridiano', 'POINT(180 0)', true);
+select is(
+  pg_temp.buscar('sin gimnasio', lat, lng, radio),
+  esperado,
+  format('se acepta el límite lat %s, lng %s, radio %s', lat, lng, radio)
+)
+from (values
+  (90, 0, 1, 'Polo norte'),
+  (-90, 0, 1, 'Polo sur'),
+  (0, 180, 1, 'Antimeridiano'),
+  (0, -180, 1, 'Antimeridiano'),
+  (0, 180, 100, 'Antimeridiano')
+) as casos (lat, lng, radio, esperado);
 
 select * from finish();
 rollback;
