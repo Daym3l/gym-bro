@@ -80,3 +80,30 @@ create table public.gym_staff (
 alter table public.gym_staff enable row level security;
 
 create index gym_staff_user_id_idx on public.gym_staff (user_id);
+
+create table public.members (
+  id uuid primary key default gen_random_uuid(),
+  gym_id uuid not null,
+  user_id uuid,
+  first_name text not null,
+  last_name text not null,
+  phone text,
+  email text,
+  created_at timestamptz not null default now(),
+  constraint members_gym_id_fkey foreign key (gym_id) references public.gyms (id),
+  constraint members_user_id_fkey foreign key (user_id) references public.profiles (id) on delete set null,
+  constraint members_gym_id_user_id_key unique (gym_id, user_id),
+  constraint members_names_not_blank check (btrim(first_name) <> '' and btrim(last_name) <> ''),
+  constraint members_contact_required check (
+    coalesce(nullif(btrim(phone), ''), nullif(btrim(email), '')) is not null
+  )
+);
+alter table public.members enable row level security;
+
+create index members_user_id_idx on public.members (user_id);
+
+-- Teléfono y email únicos por gimnasio, sin contar separadores, espacios ni mayúsculas.
+create unique index members_gym_id_phone_key on public.members
+  (gym_id, (nullif(regexp_replace(phone, '[^0-9]', '', 'g'), '')));
+create unique index members_gym_id_email_key on public.members
+  (gym_id, (nullif(lower(btrim(email)), '')));

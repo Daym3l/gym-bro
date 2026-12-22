@@ -1,5 +1,5 @@
 begin;
-select plan(8);
+select plan(10);
 
 -- Datos de apoyo para que las filas de AC-3 sean válidas
 insert into auth.users (id, email) values
@@ -17,7 +17,7 @@ select is(
   true,
   'RLS está activada en ' || tabla
 )
-from (values ('gyms'), ('profiles'), ('branches'), ('gym_staff')) as tablas (tabla);
+from (values ('gyms'), ('profiles'), ('branches'), ('gym_staff'), ('members')) as tablas (tabla);
 
 -- AC-3: las filas son válidas, así que solo los permisos pueden rechazarlas
 set local role anon;
@@ -45,6 +45,13 @@ select throws_ok(
   '42501',
   null,
   'anon no puede insertar en gym_staff'
+);
+select throws_ok(
+  $$ insert into public.members (gym_id, first_name, last_name, phone)
+     values ('00000000-0000-4000-8000-00000000000a', 'Eva', 'Ruiz', '+53 5000 0001') $$,
+  '42501',
+  null,
+  'anon no puede insertar en members'
 );
 reset role;
 
