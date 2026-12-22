@@ -1,5 +1,5 @@
 begin;
-select plan(14);
+select plan(36);
 
 insert into public.gyms (id, name, slug, accepted_currencies) values
   ('00000000-0000-4000-8000-00000000000a', 'Gimnasio A', 'gimnasio-a', '{CUP}'),
@@ -95,6 +95,74 @@ select is(
   rol || ' no puede ejecutar handle_new_user'
 )
 from (values ('anon'), ('authenticated')) as roles (rol);
+
+-- AC-2
+insert into auth.users (id, email, raw_user_meta_data) values
+  ('00000000-0000-4000-8000-000000000011', 'sofia@example.com', '{"full_name": "Sofía Cruz"}'),
+  ('00000000-0000-4000-8000-000000000012', 'pablo@example.com', '{"full_name": "Pablo Mora"}'),
+  ('00000000-0000-4000-8000-000000000013', 'irene@example.com', '{"given_name": "Irene", "family_name": "Sosa"}');
+select results_eq(
+  $$ select id, first_name, last_name from public.profiles
+     where id in ('00000000-0000-4000-8000-000000000011',
+                  '00000000-0000-4000-8000-000000000012',
+                  '00000000-0000-4000-8000-000000000013')
+     order by id $$,
+  $$ values
+     ('00000000-0000-4000-8000-000000000011'::uuid, 'Sofía Cruz', null),
+     ('00000000-0000-4000-8000-000000000012'::uuid, 'Pablo Mora', null),
+     ('00000000-0000-4000-8000-000000000013'::uuid, 'Irene', 'Sosa') $$,
+  'varias cuentas en una sentencia tienen cada una su perfil con su nombre'
+);
+
+-- AC-3, AC-4, AC-5, AC-6: una cuenta por caso
+create temporary table casos_nombre (
+  id uuid primary key default gen_random_uuid(),
+  orden int generated always as identity,
+  metadatos jsonb,
+  nombre text,
+  apellidos text,
+  caso text not null
+) on commit drop;
+insert into casos_nombre (metadatos, nombre, apellidos, caso) values
+  -- AC-3
+  ('{"full_name": "Ana Pérez López"}', 'Ana Pérez López', null, 'AC-3: solo full_name'),
+  ('{"name": "Ana Pérez López"}', 'Ana Pérez López', null, 'AC-3: solo name'),
+  ('{"name": "anita", "full_name": "Ana Pérez López"}', 'Ana Pérez López', null, 'AC-3: full_name manda sobre name'),
+  -- AC-4
+  ('{"given_name": "Ana", "family_name": "Pérez López", "full_name": "Ana Pérez López"}',
+   'Ana', 'Pérez López', 'AC-4: given_name y family_name'),
+  ('{"given_name": "Ana", "full_name": "Ana Pérez López"}', 'Ana', null, 'AC-4: given_name sin family_name'),
+  -- AC-5
+  ('{"full_name": "", "name": "Ana"}', 'Ana', null, 'AC-5: full_name vacío'),
+  ('{"full_name": " \t\n ", "name": "Ana"}', 'Ana', null, 'AC-5: full_name de solo espacios'),
+  ('{"full_name": 123, "name": "Ana"}', 'Ana', null, 'AC-5: full_name numérico'),
+  ('{"full_name": {"a": "b"}, "name": "Ana"}', 'Ana', null, 'AC-5: full_name objeto'),
+  ('{"full_name": ["Eva"], "name": "Ana"}', 'Ana', null, 'AC-5: full_name lista'),
+  ('{"full_name": null, "name": "Ana"}', 'Ana', null, 'AC-5: full_name nulo'),
+  ('{"given_name": " ", "family_name": "Pérez", "full_name": "Ana Pérez"}',
+   'Ana Pérez', null, 'AC-5: given_name inválido con family_name'),
+  ('{"given_name": "Ana", "family_name": 7}', 'Ana', null, 'AC-5: family_name inválido'),
+  ('{"given_name": 1, "family_name": [], "full_name": {}, "name": ""}', null, null, 'AC-5: ninguna clave válida'),
+  ('[]', null, null, 'AC-5: metadatos que son una lista'),
+  ('["full_name"]', null, null, 'AC-5: metadatos que son una lista con el nombre de una clave'),
+  ('"texto"', null, null, 'AC-5: metadatos que son un texto'),
+  -- AC-6
+  ('{"full_name": "  Ana \t Pérez\r\n\nLópez \n"}', 'Ana Pérez López', null, 'AC-6: espacios sobrantes'),
+  (jsonb_build_object('full_name', repeat('a', 10000)), repeat('a', 100), null, 'AC-6: 10 000 caracteres'),
+  (jsonb_build_object('full_name', repeat('a', 99) || ' ' || repeat('b', 50)), repeat('a', 99), null,
+   'AC-6: el recorte no deja un espacio final');
+select lives_ok(
+  $$ insert into auth.users (id, email, raw_user_meta_data)
+     select id, 'caso' || orden || '@example.com', metadatos from casos_nombre $$,
+  'AC-5: ningún nombre ni metadato inválido impide crear la cuenta'
+);
+select results_eq(
+  format('select first_name, last_name from public.profiles where id = %L', id),
+  format('values (%L::text, %L::text)', nombre, apellidos),
+  caso
+)
+from casos_nombre
+order by orden;
 
 -- AC-10: al final, porque la constraint impide crear más perfiles
 alter table public.profiles add constraint profiles_prueba_bloqueo check (false) not valid;
