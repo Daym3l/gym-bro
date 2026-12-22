@@ -1,4 +1,5 @@
 begin;
+truncate auth.users, public.gyms cascade; -- Parte sin el seed; el rollback final lo restaura.
 select plan(10);
 
 -- Datos de apoyo para que las filas de AC-3 sean válidas

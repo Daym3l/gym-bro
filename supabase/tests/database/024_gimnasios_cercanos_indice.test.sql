@@ -1,4 +1,5 @@
 begin;
+truncate auth.users, public.gyms cascade; -- Parte sin el seed; el rollback final lo restaura.
 select plan(5);
 
 insert into public.gyms (id, name, slug, accepted_currencies) values

@@ -1,4 +1,5 @@
 begin;
+truncate auth.users, public.gyms cascade; -- Parte sin el seed; el rollback final lo restaura.
 select plan(21);
 
 insert into auth.users (id, email) values

@@ -1,4 +1,5 @@
 begin;
+truncate auth.users, public.gyms cascade; -- Parte sin el seed; el rollback final lo restaura.
 select plan(22);
 
 -- 1 única dueña de A, y también entrenadora de A · 2 recepción de A · 3 y 4 dueños de B
