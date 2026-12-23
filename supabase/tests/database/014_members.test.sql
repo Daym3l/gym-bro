@@ -1,4 +1,5 @@
 begin;
+truncate auth.users, public.gyms cascade; -- Parte sin el seed; el rollback final lo restaura.
 select plan(36);
 
 -- 1 Ana, 2 Luis · gimnasios A, B y C

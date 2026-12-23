@@ -134,6 +134,7 @@ Tras el primer inicio de sesión, una pantalla pide siempre confirmar nombre y a
   - un usuario del gimnasio A que entra en `/g/<slug-B>` recibe 404, no los datos;
   - cerrar sesión vuelve a `/login`;
   - en el primer inicio de sesión sale la pantalla del nombre, tanto si el perfil lo trae como si no, y al confirmarlo no vuelve a aparecer.
+- En la web local se entra desde el navegador con una persona de cada rol de los datos de prueba (0.8): dueña, recepción, entrenador y socio.
 - `lint`, `typecheck` y `build` terminan sin errores ni warnings.
 - Lighthouse en la página de login da accesibilidad ≥ 95.
 
@@ -179,6 +180,7 @@ Proyecto de Supabase para staging, con migraciones aplicadas por el CI al fusion
 
 **Hecho cuando:**
 - Al fusionar en `main` se despliegan solos la base y la web.
+- El despliegue de la base usa `supabase db push` sin `--include-seed`, y se comprueba que staging no tiene cuentas `@example.com`.
 - Desde una conexión cubana sin VPN (datos móviles y Wi-Fi de ETECSA) la web de staging carga y el login funciona.
 - Se anota el tiempo de carga del login con datos móviles: objetivo < 5 s.
 
